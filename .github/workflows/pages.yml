@@ -23,6 +23,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          # Downlink uses browser WASM, not ONNX Runtime's optional Node CUDA backend.
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
       - run: npm run lint
       - run: npm run format:check
       - run: npm test
