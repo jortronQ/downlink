@@ -38,12 +38,39 @@ Open [http://localhost:4173/downlink/](http://localhost:4173/downlink/). The pre
 ## Speech and privacy
 
 - Your briefing is processed in a browser worker. Downlink does not submit your text, send analytics or save briefings or audio. Closing or reloading the page discards the generated clip.
-- The initial request downloads the public model and tokenizer from Hugging Face. The q8 weights are roughly 92 MB; the GitHub Pages site also serves the approximately 22 MB WebAssembly runtime. Each narrator's voice file is fetched on first use. Asset hosts receive ordinary network request metadata, not your text. Kokoro and its runtime may cache public assets in the browser where supported; offline use is not a v0.1 feature.
-- Download progress reflects only the model weights, when a usable byte total is available. Initialisation is indeterminate. Generation time includes synthesis, WAV encoding and any first-use voice fetch, but excludes model download and initialisation.
+- First use may need a network connection for public speech assets. The q8 weights are roughly 92 MB and the same-origin ONNX WebAssembly runtime is approximately 22 MB. Asset hosts receive ordinary network request metadata, not your briefing.
 - This release limits the editor to 350 characters for short compatibility tests. Kokoro has a finite phoneme context; if unusually dense text such as long runs of numbers sounds cut off, try a shorter sample. Long-form, multi-part generation is on the roadmap.
 - Keep Downlink in the foreground while generating on iPhone. Generation speed and memory use depend on the device; mobile browsers can suspend background work or discard tabs under memory pressure.
 
 The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). It uses the newer [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) for both voices, with single-threaded WASM instead of depending on the reference Space's custom isolation headers.
+
+## Cache and performance diagnostics (v0.1.1)
+
+Expand **Diagnostic log** after selecting **Generate audio**. The log separates worker startup, model preparation and audio generation. It also reports the worker's WebAssembly API and SIMD validation, and whether the WebGPU API is exposed. WebGPU is not used or tested with an adapter; inference remains q8 with single-threaded WASM.
+
+| Asset                                                          | Source on a cold load                                                                          | What may be reused                                                                                                                                                                                   |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| q8 model weights, model config, tokeniser and tokeniser config | Hugging Face model repository (and its asset redirects)                                        | Transformers.js 3.8.1 checks the origin's `transformers-cache` Cache Storage before fetching; browser HTTP caching may also apply. An initialised model and tokeniser are reused in the live worker. |
+| Isabella and Heart voice data                                  | Separate public Hugging Face voice files, fetched on first use of each voice                   | Kokoro.js 1.2.1 keeps loaded voices in worker memory and checks the separate `kokoro-voices` Cache Storage before fetching.                                                                          |
+| App and speech worker scripts                                  | Same-origin Pages assets, including the worker bundle with bundled dependencies and phonemiser | Browser HTTP cache only. They are not stored in either model cache.                                                                                                                                  |
+| ONNX Runtime ES module and WASM binary                         | Two separate same-origin Pages assets, from the locked Transformers.js release                 | Browser HTTP cache and the initialised runtime in the live worker, not the model Cache Storage.                                                                                                      |
+
+- **Cache Storage** checks show which known entries are present before and after preparation (and around first use of a voice). An entry is not proof it was used, is valid, or will survive a restart. “Not found” applies only to the named store, not the HTTP cache. Storage access can be denied and browsers can evict entries.
+- Transformers.js uses the same progress callbacks for cache reads and network responses. Downlink measures each required asset read and reports the total time to finish those reads, the overall preparation time and the remaining initialisation time after the last read. Reads are concurrent and initialisation can overlap them. The remainder is not the complete ONNX initialisation time.
+- When [Resource Timing](https://developer.mozilla.org/en-US/docs/Web/API/PerformanceResourceTiming) exposes delivery details, the log distinguishes browser cache delivery from observed network activity and shows request time and, if exposed, the response transfer window. Network activity can include HTTP revalidation; the response interval is not necessarily a full download. Cross-origin restrictions, browser support and missing entries (including worker or runtime script loads) can prevent attribution. No timing entry, or a zero transfer size alone, does not prove a cache hit.
+- Generation time includes text processing, any first-use narrator load, inference and WAV encoding. Kokoro does not expose separate timings for these steps; a first-use narrator failure may not be distinguishable from a synthesis failure. Real-time factor is generation time divided by audio duration (lower is faster; 1× is real time).
+- The browser's online/offline flag is only a hint. A failure before the worker-ready signal can be in script loading or module evaluation; it does not show that model retrieval was attempted or that memory ran out.
+
+See the [Transformers.js environment options](https://huggingface.co/docs/transformers.js/v3.8.1/en/api/env) and the [Cache Storage API](https://developer.mozilla.org/en-US/docs/Web/API/CacheStorage) for the underlying cache controls. Downlink does not install a service worker. Cold startup may still require network access to Pages for the app, worker or runtime, and to Hugging Face for speech assets not locally available.
+
+**Local v0.1.1 production-build check (Chromium 150.0.7871.250 in Electron, macOS 26.6.2):** Warm offline generation succeeded. After a page reload, emulated offline startup failed before the worker became ready. Reconnecting and retrying on the same page successfully started a new worker, found all four model entries and the Isabella entry already in Cache Storage, and generated audio. This verifies retention across a reload in that browser session, not across a process restart or on GitHub Pages.
+
+### Verify caching on iOS
+
+1. In a normal Chrome session, open the production Pages URL with a working connection. Record the iOS and browser versions. Generate with both voices to warm their caches, and record the **Diagnostic log** entries for model files, narrator data, worker and runtime. Where browser inspection is available, compare the named Cache Storage entries and network requests.
+2. Close the Downlink tab and fully quit Chrome. Reopen it, then load the production page online **without generating**. Enable Airplane Mode and confirm Wi-Fi is off. Select **Generate audio**. Record whether a new worker becomes ready, whether each model asset is present before preparation, and where the first failure occurs, if any. Repeat with the other voice if the first run succeeds. A successful first generation in this new worker demonstrates cold inference after restart in that session, not guaranteed offline site loading or cache retention.
+3. If the worker never becomes ready, the test has not established whether the model files survived. Reconnect and retry in the same page to check recovery. If needed, repeat the restart and generate online first to inspect which Cache Storage entries are already present before any reads.
+4. Separately, warm the model and selected voice online and disconnect **without** closing or reloading the page. Generate again with the same voice and text: this tests live-worker reuse, not persistence. Repeat the tests separately in Safari on iOS and, where available, with storage restricted.
 
 ## Deploy to GitHub Pages
 
@@ -51,28 +78,39 @@ The implementation follows the current [Kokoro.js docs](https://github.com/hexgr
 2. Commit the project, then set the local remote with `git remote add origin https://github.com/jortronQ/downlink.git` if it is not already configured. Push with `git push -u origin main`. The workflow checks and builds the app, uploads `dist`, and deploys it. You can also run **Check and deploy Downlink** from the **Actions** tab on `main`. Pull requests run checks only.
 3. Open [https://jortronq.github.io/downlink/](https://jortronq.github.io/downlink/) from the deployment summary. No custom secrets or additional services are required. If you rename the repository, update the Vite base to match.
 
-## v0.1 acceptance checklist
+## v0.1 acceptance results
 
-Run the checklist against the production site in Chrome on iOS first, then Safari on iOS, and in Chrome, Safari and Firefox on desktop. Record results separately with browser and OS versions. Local desktop Chrome production smoke tests passed during initial development; live Pages and full cross-browser verification are pending. Only the owner can mark the iPhone checks complete.
+**Production GitHub Pages · Chrome on iOS · owner-verified.** Browser and iOS version numbers were not recorded. Safari on iOS and production Pages testing in desktop Chrome, Safari and Firefox are still pending. Local desktop Chrome production smoke tests passed during initial development.
 
-- [ ] Open the Pages URL directly in each browser. Check that it loads and stays legible in light and dark mode, at larger text sizes and, on iPhone, in portrait.
-- [ ] With a fresh browser context and a network connection, generate the sample with Isabella. Confirm that the module worker starts, WebAssembly initialises and inference succeeds. Check that download and initialisation status are announced and the generation timer advances.
-- [ ] Play the result with the native player. Confirm that it is intelligible, then pause, resume and seek. Try changing playback speed where the browser exposes that control. Repeat playback with silent mode on in both iPhone browsers.
-- [ ] Generate again with Heart. Confirm the diagnostic log reports model reuse and the new clip sounds distinct and intelligible.
-- [ ] Compare the reported generation time and audio duration with what you observe. Confirm a second tap on Generate does not start another request while busy.
-- [ ] Disconnect the network before first use in a fresh context. Confirm there is a useful error, then reconnect and retry. Check that diagnostics do not contain briefing text.
-- [ ] Where browser inspection is available, confirm the worker only requests public speech assets and same-origin runtime assets, never briefing text.
-- [ ] Check browser storage in a normal session and in a private or storage-restricted session where available. Check whether public model and voice assets are cached or fetched again after reload. With a network connection, generation must not require a persistent cache. Confirm that neither briefing text nor generated clips persist after reload.
-- [ ] Record which browser-provided media controls appear during playback (for example, on the iPhone Lock Screen or in Control Centre). Try play and pause where provided and check that the in-page player still works when system controls are absent. Custom Media Session metadata and action handlers are v0.2 work, not v0.1 acceptance requirements.
-- [ ] Confirm the production build, lint, formatting and automated tests pass.
+- [x] Load the production Pages site in Chrome on iOS.
+- [x] Generate intelligible audio of good quality with both Isabella and Heart. The module worker and WASM inference ran successfully.
+- [x] Play, pause, resume and seek using the native player. Audio plays in silent mode and continues when the screen is locked or when switching browser tabs.
+- [x] Reuse the loaded model on subsequent requests. With the same narrator and no page reload, generation ran offline after initialisation: 42.3 s online and 43.6 s offline for 18.2 s of audio. The log reported “Reusing loaded Kokoro model” and there were no generation errors.
+- [ ] Confirm model and voice cache retention across browser restarts. A cold attempt after restarting Chrome, loading the page and enabling Airplane Mode failed with “Speech worker stopped unexpectedly”, before any model events. The cause (including whether the worker or a dependency was unavailable) is unresolved; this does not establish a model cache miss.
+- [ ] Verify fresh-context offline failure, reconnect and retry against the updated diagnostics. Check storage-restricted sessions, public-only asset requests and that briefing text and clips do not persist after reload.
+- [ ] Check light and dark modes, larger text sizes, portrait layout and keyboard access. Verify progress announcements, the timer and prevention of simultaneous requests.
+- [ ] Verify native playback speed where available and record the media controls shown on the iPhone Lock Screen and in Control Centre. Background playback does not verify these controls.
+- [ ] Record the browser and OS versions and repeat the applicable checks in the remaining target browsers.
+
+**Performance baseline (Heart, q8, WASM):** Across three tests, generation averaged **43.5 s** for **18.2 s** of audio, a real-time factor of **about 2.39×**. One run reported approximately **6 s** of model preparation and **44.6 s** of generation (about **2.45×**). The preparation time was not verified as network download time.
 
 ## Roadmap
 
-### v0.2 — Podcast experience
+### v0.1.1 — Cache diagnostics and performance instrumentation
 
-- Chapter-based briefings, progressive audio generation, a generation queue and playback buffering.
-- Automatic chapter advancement, previous and next chapter controls, and skip forward and backward controls.
-- Adjustable playback speed, transcript navigation and Media Session API integration.
+### v0.1.2 — Accessible custom audio player
+
+- Accessible playback controls, including skip forward and backward, and adjustable playback speed.
+
+### v0.1.3 — Speech generation optimisation
+
+### v0.2.0 — Long-form text chunking and generation queue
+
+- Chapter-based briefings, progressive audio generation and playback buffering.
+
+### v0.2.1 — Continuous playback and chapter navigation
+
+- Automatic chapter advancement, previous and next chapter controls, transcript navigation and Media Session API integration.
 
 ### v0.3 — Personal library
 

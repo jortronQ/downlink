@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@huggingface/transformers', () => ({
-  env: { backends: { onnx: { wasm: {} } } },
+  env: {
+    backends: { onnx: { wasm: {} } },
+    useBrowserCache: true,
+    remoteHost: 'https://huggingface.co/',
+    remotePathTemplate: '{model}/resolve/{revision}/',
+  },
 }));
 vi.mock('kokoro-js', () => ({ KokoroTTS: { from_pretrained: vi.fn() } }));
 
@@ -9,6 +14,12 @@ import { KokoroTTS } from 'kokoro-js';
 
 const postMessage = vi.fn();
 const addEventListener = vi.fn();
+const modelFiles = [
+  'config.json',
+  'tokenizer.json',
+  'tokenizer_config.json',
+  'onnx/model_quantized.onnx',
+];
 const briefing = {
   data: { text: 'This is a private briefing.', voice: 'bf_isabella' },
 };
@@ -16,6 +27,7 @@ const briefing = {
 beforeEach(async () => {
   vi.resetModules();
   vi.resetAllMocks();
+  vi.stubGlobal('caches', undefined);
   vi.stubGlobal('self', {
     location: { href: 'https://example.org/downlink/assets/worker.js' },
     addEventListener,
@@ -57,24 +69,47 @@ describe('speech worker', () => {
     );
   });
 
-  it('does not report a fabricated total for an indeterminate download', async () => {
+  it('inspects the named stores without reporting a Cache Storage entry as a confirmed read', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const match = vi.fn().mockResolvedValue({});
+    vi.stubGlobal('caches', { match });
+    KokoroTTS.from_pretrained.mockResolvedValue({
+      generate: vi.fn().mockResolvedValue({
+        audio: new Float32Array(24000),
+        sampling_rate: 24000,
+        toWav: () => new ArrayBuffer(64),
+      }),
+    });
+
+    await generate(briefing);
+
+    const base =
+      'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/';
+    for (const file of modelFiles) {
+      expect(match).toHaveBeenCalledWith(base + file, {
+        cacheName: 'transformers-cache',
+      });
+    }
+    expect(match).toHaveBeenCalledWith(base + 'voices/bf_isabella.bin', {
+      cacheName: 'kokoro-voices',
+    });
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'diagnostic',
+      message: expect.stringContaining('onnx/model_quantized.onnx present'),
+    });
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'diagnostic',
+      message: 'Narrator asset: no resource timing available',
+    });
+  });
+
+  it('does not treat library download callbacks as evidence of a transfer or finished model retrieval', async () => {
     const [, generate] = addEventListener.mock.calls[0];
     const file = 'onnx/model_quantized.onnx';
     KokoroTTS.from_pretrained.mockImplementation(
       async (_, { progress_callback }) => {
+        progress_callback({ status: 'initiate', file });
         progress_callback({ status: 'download', file });
-        progress_callback({
-          status: 'progress',
-          file,
-          loaded: 100,
-          total: 100,
-        });
-        progress_callback({
-          status: 'progress',
-          file: 'tokenizer.json',
-          loaded: 40,
-          total: 120,
-        });
         progress_callback({
           status: 'progress',
           file,
@@ -82,19 +117,68 @@ describe('speech worker', () => {
           total: 200,
         });
         progress_callback({ status: 'done', file });
+        throw new Error('Another required file failed');
+      },
+    );
+
+    await generate(briefing);
+
+    expect(postMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'download' }),
+    );
+    expect(postMessage).not.toHaveBeenCalledWith({ type: 'finishing-model' });
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'failed',
+      stage: 'model-assets',
+    });
+  });
+
+  it('reports initialisation failure after all asset reads, even when storage inspection is denied', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    vi.stubGlobal('caches', {
+      match: vi.fn().mockRejectedValue(new Error('Storage denied')),
+    });
+    KokoroTTS.from_pretrained.mockImplementation(
+      async (_, { progress_callback }) => {
+        for (const file of modelFiles) {
+          progress_callback({ status: 'initiate', file });
+          progress_callback({ status: 'done', file });
+        }
         throw new Error('Initialisation failed');
       },
     );
 
     await generate(briefing);
 
-    expect(postMessage.mock.calls.flat()).toEqual([
-      { type: 'loading' },
-      { type: 'download' },
-      { type: 'download', loaded: 100, total: 200 },
-      { type: 'initialising' },
-      { type: 'failed', stage: 'model', name: 'Error' },
-    ]);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'diagnostic',
+      message:
+        'Model Cache Storage (before preparation): unavailable to inspect',
+    });
+    expect(postMessage).toHaveBeenCalledWith({ type: 'finishing-model' });
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'failed',
+      stage: 'model-initialisation',
+    });
+  });
+
+  it('signals readiness before accepting text and reports message deserialisation failure separately', () => {
+    const [, messageError] = addEventListener.mock.calls.find(
+      ([type]) => type === 'messageerror',
+    );
+    expect(postMessage).toHaveBeenCalledExactlyOnceWith({
+      type: 'worker-ready',
+      wasm: expect.any(Boolean),
+      simd: expect.any(Boolean),
+      webgpu: expect.any(Boolean),
+    });
+
+    messageError();
+
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'failed',
+      stage: 'request-message',
+    });
   });
 
   it('reports a generation failure without including upstream details or briefing text', async () => {
@@ -107,8 +191,10 @@ describe('speech worker', () => {
 
     expect(postMessage).toHaveBeenLastCalledWith({
       type: 'failed',
-      stage: 'generation',
-      name: 'Error',
+      stage: 'first-voice-generation',
     });
+    expect(JSON.stringify(postMessage.mock.calls)).not.toContain(
+      briefing.data.text,
+    );
   });
 });

@@ -1,4 +1,6 @@
 import './styles.css';
+import workerUrl from './speech-worker.js?worker&url';
+import { resourceDelivery, secondsLabel } from './resource-timing.js';
 
 const form = document.querySelector('#briefing-form');
 const input = document.querySelector('#briefing-text');
@@ -8,7 +10,6 @@ const button = document.querySelector('#generate');
 const status = document.querySelector('#status');
 const error = document.querySelector('#error');
 const modelProgress = document.querySelector('#model-progress');
-const progress = document.querySelector('#progress');
 const progressLabel = document.querySelector('#progress-label');
 const firstUse = document.querySelector('#first-use');
 const elapsed = document.querySelector('#elapsed');
@@ -20,6 +21,8 @@ const log = document.querySelector('#log');
 const logEmpty = document.querySelector('#log-empty');
 
 let worker;
+let workerReady = false;
+let workerStarted;
 let busy = false;
 let audioUrl;
 let timer;
@@ -38,7 +41,6 @@ function updateCount() {
 function modelStage(message) {
   status.textContent = message;
   progressLabel.textContent = message;
-  progress.removeAttribute('value');
   modelProgress.hidden = false;
   record(message);
 }
@@ -56,13 +58,46 @@ function finishRequest() {
 function resetWorker() {
   worker?.terminate();
   worker = undefined;
+  workerReady = false;
 }
 
 function failRequest(message, diagnostic) {
-  finishRequest();
-  status.textContent = 'No new audio generated';
-  error.textContent = message;
+  resetWorker();
   record(diagnostic);
+  recordConnectivity();
+  if (busy) {
+    finishRequest();
+    status.textContent = 'No new audio generated';
+    error.textContent = message;
+  }
+}
+
+function recordConnectivity() {
+  const online = navigator.onLine;
+  const hint =
+    typeof online === 'boolean'
+      ? online
+        ? 'online'
+        : 'offline'
+      : 'unavailable';
+  record(
+    'Browser connectivity hint: ' + hint + ' (does not verify reachability)',
+  );
+}
+
+function recordWorkerDelivery() {
+  record(
+    'Speech worker script: ' +
+      resourceDelivery(new URL(workerUrl, location.href).href, workerStarted),
+  );
+}
+
+function requestAudio() {
+  try {
+    worker.postMessage({ text: input.value.trim(), voice: voice.value });
+  } catch {
+    workerFailure('could not send the generation request');
+  }
 }
 
 function clearAudio() {
@@ -78,20 +113,34 @@ function clearAudio() {
 
 function handleWorkerMessage({ data }) {
   switch (data.type) {
+    case 'worker-ready':
+      workerReady = true;
+      record(
+        'Speech worker ready in ' +
+          secondsLabel((performance.now() - workerStarted) / 1000),
+      );
+      recordWorkerDelivery();
+      record(
+        'Worker capabilities: WebAssembly ' +
+          (data.wasm ? 'available' : 'unavailable') +
+          (data.wasm
+            ? data.simd
+              ? ' (SIMD validated)'
+              : ' (SIMD not validated)'
+            : '') +
+          '; WebGPU API ' +
+          (data.webgpu ? 'exposed (not used)' : 'not exposed'),
+      );
+      requestAudio();
+      break;
+    case 'diagnostic':
+      record(data.message);
+      break;
     case 'loading':
-      modelStage('Loading speech model');
+      modelStage('Preparing speech model');
       break;
-    case 'download':
-      if (status.textContent !== 'Downloading speech model') {
-        modelStage('Downloading speech model');
-      }
-      if (data.total) {
-        progress.max = data.total;
-        progress.value = data.loaded;
-      }
-      break;
-    case 'initialising':
-      modelStage('Initialising speech model');
+    case 'finishing-model':
+      modelStage('Finishing model preparation');
       break;
     case 'model-ready':
       firstUse.hidden = true;
@@ -107,15 +156,14 @@ function handleWorkerMessage({ data }) {
       record('Generating with ' + voice.selectedOptions[0].label);
       elapsed.textContent = '0.0 s';
       timer = setInterval(() => {
-        elapsed.textContent =
-          ((performance.now() - start) / 1000).toFixed(1) + ' s';
+        elapsed.textContent = secondsLabel((performance.now() - start) / 1000);
       }, 250);
       break;
     }
     case 'complete':
       finishRequest();
-      elapsed.textContent = data.elapsed.toFixed(1) + ' s';
-      duration.textContent = data.seconds.toFixed(1) + ' s';
+      elapsed.textContent = secondsLabel(data.elapsed);
+      duration.textContent = secondsLabel(data.seconds);
       clipLabel.textContent = voice.selectedOptions[0].label;
       audioUrl = URL.createObjectURL(
         new Blob([data.wav], { type: 'audio/wav' }),
@@ -129,30 +177,64 @@ function handleWorkerMessage({ data }) {
           ' of audio in ' +
           elapsed.textContent,
       );
-      break;
-    case 'failed':
-      // An inference error can leave the underlying runtime unable to run again.
-      resetWorker();
-      if (data.stage === 'model') {
-        failRequest(
-          'The speech model could not be prepared. Check your connection and try again. If it keeps failing, try a newer browser.',
-          'Model preparation failed (' + data.name + ')',
-        );
-      } else {
-        failRequest(
-          'Audio generation failed. Check your connection if this is the first use of this narrator, or try a shorter briefing.',
-          'Audio generation failed (' + data.name + ')',
+      if (data.seconds > 0) {
+        record(
+          'Real-time factor: ' + (data.elapsed / data.seconds).toFixed(2) + '×',
         );
       }
+      break;
+    case 'failed':
+      reportWorkerStageFailure(data.stage);
       break;
   }
 }
 
-function workerStopped() {
-  resetWorker();
+function reportWorkerStageFailure(stage) {
+  switch (stage) {
+    case 'worker-initialisation':
+      workerFailure('runtime configuration failed');
+      break;
+    case 'request-message':
+      workerFailure('could not decode the generation request');
+      break;
+    case 'worker-request':
+      workerFailure('unexpected request handling error');
+      break;
+    case 'model-assets':
+      failRequest(
+        'The speech model could not be prepared before all model files were read. Check your connection and try again.',
+        'Model preparation failed before required asset reads completed',
+      );
+      break;
+    case 'model-initialisation':
+      failRequest(
+        'The model files were read, but the speech model could not be initialised. Try again.',
+        'Model initialisation failed after required asset reads completed',
+      );
+      break;
+    case 'first-voice-generation':
+      failRequest(
+        'Audio generation failed. Check your connection if this narrator has not been used before, then try again.',
+        'Audio generation failed on first use of this narrator (voice retrieval or synthesis)',
+      );
+      break;
+    default:
+      failRequest(
+        'Audio generation failed. Try again or use a shorter briefing.',
+        'Audio synthesis failed',
+      );
+  }
+}
+
+function workerFailure(reason) {
+  if (!workerReady) recordWorkerDelivery();
   failRequest(
-    'The speech engine stopped unexpectedly. Try again or close other tabs to free up memory.',
-    'Speech worker stopped unexpectedly',
+    workerReady
+      ? 'The speech engine failed to complete the request. Try generating again.'
+      : 'The speech engine could not start. Check your connection and try again.',
+    (workerReady
+      ? 'Speech worker failed after startup: '
+      : 'Speech worker startup failed: ') + reason,
   );
 }
 
@@ -177,20 +259,35 @@ form.addEventListener('submit', (event) => {
   button.textContent = 'Preparing audio…';
   clearAudio();
   elapsed.textContent = '—';
-  status.textContent = 'Starting speech engine';
+  recordConnectivity();
 
+  if (workerReady) {
+    status.textContent = 'Preparing audio';
+    requestAudio();
+    return;
+  }
+  status.textContent = 'Starting speech engine';
+  workerStarted = performance.now();
   try {
-    if (!worker) {
-      worker = new Worker(new URL('./speech-worker.js', import.meta.url), {
-        type: 'module',
-      });
-      worker.addEventListener('message', handleWorkerMessage);
-      worker.addEventListener('error', workerStopped);
-      worker.addEventListener('messageerror', workerStopped);
-    }
-    worker.postMessage({ text, voice: voice.value });
+    const currentWorker = new Worker(workerUrl, { type: 'module' });
+    worker = currentWorker;
+    currentWorker.addEventListener('message', (event) => {
+      if (worker === currentWorker) handleWorkerMessage(event);
+    });
+    currentWorker.addEventListener('error', () => {
+      if (worker !== currentWorker) return;
+      workerFailure(
+        workerReady
+          ? 'worker error event'
+          : 'module could not load or evaluate',
+      );
+    });
+    currentWorker.addEventListener('messageerror', () => {
+      if (worker === currentWorker)
+        workerFailure('could not decode a worker response');
+    });
   } catch {
-    workerStopped();
+    workerFailure('could not construct a module worker');
   }
 });
 
