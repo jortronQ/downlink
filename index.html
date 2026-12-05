@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Turn a written briefing into audio, privately on your device."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="form-action 'none'; base-uri 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <title>Downlink — Your personal audio briefing</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <header class="masthead">
+        <span class="brand"
+          ><span class="signal-mark" aria-hidden="true"></span>Downlink</span
+        >
+        <span class="privacy-label">On-device audio</span>
+      </header>
+
+      <main>
+        <div class="intro">
+          <h1>
+            Your personal<br class="title-break" />
+            audio briefing<span>.</span>
+          </h1>
+          <p>
+            Turn a written briefing into something you can listen to. Your text
+            stays on this device.
+          </p>
+        </div>
+
+        <div class="studio">
+          <section class="panel briefing" aria-labelledby="briefing-title">
+            <h2 id="briefing-title">Briefing Studio</h2>
+            <p class="subtle">
+              Try the sample or paste in a short briefing of your own.
+            </p>
+
+            <form id="briefing-form">
+              <div class="field-heading">
+                <label for="briefing-text">Briefing text</label>
+                <span id="text-count" aria-hidden="true"></span>
+              </div>
+              <textarea
+                id="briefing-text"
+                required
+                maxlength="350"
+                rows="6"
+                spellcheck="false"
+                autocorrect="off"
+                autocomplete="off"
+                aria-describedby="text-limit"
+              >
+Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting ready for the summer growing season. At the coast, volunteers have started their annual count of nesting shorebirds. And tonight, if the skies are clear, look west just after sunset for a chance to see Venus.</textarea>
+              <p class="hint" id="text-limit">Up to 350 characters.</p>
+
+              <div class="actions">
+                <div class="voice-field">
+                  <label for="voice">Narrator</label>
+                  <select id="voice">
+                    <option value="bf_isabella">
+                      Isabella · British English
+                    </option>
+                    <option value="af_heart">Heart · American English</option>
+                  </select>
+                </div>
+                <button type="submit" id="generate">Generate audio</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel listening" aria-labelledby="listening-title">
+            <h2 id="listening-title">Listening Deck</h2>
+            <div class="waveform" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+              ><i></i><i></i><i></i><i></i><i></i><i></i>
+            </div>
+            <div class="status-area">
+              <p id="status" role="status" aria-atomic="true">
+                Ready to generate
+              </p>
+              <div id="model-progress" hidden>
+                <label for="progress" id="progress-label"
+                  >Model preparation</label
+                >
+                <progress id="progress"></progress>
+              </div>
+              <p id="first-use" class="subtle">
+                First use downloads the speech model and selected voice.
+                Generation can take a minute or more on a phone.
+              </p>
+              <p id="error" role="alert"></p>
+            </div>
+
+            <div id="clip" hidden>
+              <p id="clip-label" class="clip-label"></p>
+              <audio
+                id="audio"
+                controls
+                preload="metadata"
+                aria-labelledby="clip-label"
+              ></audio>
+            </div>
+
+            <dl class="metrics">
+              <div>
+                <dt>Generation time</dt>
+                <dd id="elapsed">—</dd>
+              </div>
+              <div>
+                <dt>Audio duration</dt>
+                <dd id="duration">—</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <details class="diagnostics">
+          <summary>Diagnostic log</summary>
+          <p id="log-empty" class="subtle">No generation activity yet.</p>
+          <ol id="log" aria-label="Generation events"></ol>
+        </details>
+        <noscript
+          >Enable JavaScript to generate and play audio in Downlink.</noscript
+        >
+      </main>
+    </div>
+  </body>
+</html>
