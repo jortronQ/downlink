@@ -457,6 +457,11 @@ audio {
   margin-top: 1rem;
   border-bottom: 1px solid var(--line);
 }
+.transcript p {
+  margin: 0 0 0.85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 summary {
   padding: 0.75rem 0.25rem;
   cursor: pointer;

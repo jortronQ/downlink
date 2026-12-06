@@ -5,7 +5,7 @@ import { resourceDelivery, secondsLabel } from './resource-timing.js';
 
 const form = document.querySelector('#briefing-form');
 const input = document.querySelector('#briefing-text');
-const count = document.querySelector('#text-count');
+const count = document.querySelector('#text-count-value');
 const voice = document.querySelector('#voice');
 const button = document.querySelector('#generate');
 const status = document.querySelector('#status');
@@ -16,27 +16,28 @@ const firstUse = document.querySelector('#first-use');
 const elapsed = document.querySelector('#elapsed');
 const duration = document.querySelector('#duration');
 const clipLabel = document.querySelector('#clip-label');
+const transcript = document.querySelector('#clip-transcript');
+const transcriptText = document.querySelector('#transcript-text');
 const audio = document.querySelector('#audio');
-const player = initialiseAudioPlayer(
-  document.querySelector('#audio-player'),
-  audio,
-  {
-    mediaSession: navigator.mediaSession,
-    createMetadata:
-      typeof MediaMetadata === 'function'
-        ? (narrator) =>
-            new MediaMetadata({ title: 'Downlink briefing', artist: narrator })
-        : undefined,
-  },
-);
+const playerControls = document.querySelector('#audio-player');
+// Capture focus before the player handles the error and disables its controls.
+audio.addEventListener('error', recoverFromPlaybackError);
+const player = initialiseAudioPlayer(playerControls, audio, {
+  mediaSession: navigator.mediaSession,
+  createMetadata:
+    typeof MediaMetadata === 'function'
+      ? (narrator) =>
+          new MediaMetadata({ title: 'Downlink briefing', artist: narrator })
+      : undefined,
+});
 const log = document.querySelector('#log');
 const logEmpty = document.querySelector('#log-empty');
 
 let worker;
 let workerReady = false;
 let workerStarted;
-let busy = false;
-let audioUrl;
+let pendingBriefing;
+let clip;
 let timer;
 
 function record(message) {
@@ -60,8 +61,7 @@ function modelStage(message) {
 function finishRequest() {
   clearInterval(timer);
   modelProgress.hidden = true;
-  busy = false;
-  input.readOnly = false;
+  pendingBriefing = undefined;
   voice.disabled = false;
   button.removeAttribute('aria-disabled');
   button.textContent = 'Generate audio';
@@ -77,7 +77,7 @@ function failRequest(message, diagnostic) {
   resetWorker();
   record(diagnostic);
   recordConnectivity();
-  if (busy) {
+  if (pendingBriefing) {
     finishRequest();
     status.textContent = 'No new audio generated';
     error.textContent = message;
@@ -105,22 +105,28 @@ function recordWorkerDelivery() {
 }
 
 function requestAudio() {
+  if (!pendingBriefing) return;
+  const { text, voice } = pendingBriefing;
   try {
-    worker.postMessage({ text: input.value.trim(), voice: voice.value });
+    worker.postMessage({ text, voice });
   } catch {
     workerFailure('could not send the generation request');
   }
 }
 
 function clearAudio() {
-  if (!audioUrl) return;
+  if (!clip) return;
   clipLabel.hidden = true;
+  clipLabel.textContent = '';
+  transcript.hidden = true;
+  transcript.open = false;
+  transcriptText.textContent = '';
   audio.hidden = true;
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
-  URL.revokeObjectURL(audioUrl);
-  audioUrl = undefined;
+  URL.revokeObjectURL(clip.url);
+  clip = undefined;
   player?.setClip();
   duration.textContent = '—';
 }
@@ -167,7 +173,7 @@ function handleWorkerMessage({ data }) {
       const start = performance.now();
       modelProgress.hidden = true;
       status.textContent = 'Generating audio';
-      record('Generating with ' + voice.selectedOptions[0].label);
+      record('Generating with ' + pendingBriefing.narrator);
       elapsed.textContent = '0.0 s';
       timer = setInterval(() => {
         elapsed.textContent = secondsLabel((performance.now() - start) / 1000);
@@ -175,15 +181,20 @@ function handleWorkerMessage({ data }) {
       break;
     }
     case 'complete':
+      clip = {
+        ...pendingBriefing,
+        url: URL.createObjectURL(new Blob([data.wav], { type: 'audio/wav' })),
+        generationSeconds: data.elapsed,
+        audioSeconds: data.seconds,
+      };
       finishRequest();
-      elapsed.textContent = secondsLabel(data.elapsed);
-      duration.textContent = secondsLabel(data.seconds);
-      clipLabel.textContent = voice.selectedOptions[0].label;
-      audioUrl = URL.createObjectURL(
-        new Blob([data.wav], { type: 'audio/wav' }),
-      );
-      audio.src = audioUrl;
-      player?.setClip(clipLabel.textContent);
+      elapsed.textContent = secondsLabel(clip.generationSeconds);
+      duration.textContent = secondsLabel(clip.audioSeconds);
+      clipLabel.textContent = clip.narrator;
+      transcriptText.textContent = clip.text;
+      transcript.hidden = false;
+      audio.src = clip.url;
+      player?.setClip(clip.narrator);
       clipLabel.hidden = false;
       audio.hidden = Boolean(player);
       status.textContent = 'Audio generated';
@@ -256,7 +267,7 @@ function workerFailure(reason) {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  if (busy) return;
+  if (pendingBriefing) return;
 
   const text = input.value.trim();
   if (!text) {
@@ -267,9 +278,12 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
-  busy = true;
+  pendingBriefing = {
+    text,
+    voice: voice.value,
+    narrator: voice.selectedOptions[0].label,
+  };
   error.textContent = '';
-  input.readOnly = true;
   voice.disabled = true;
   button.setAttribute('aria-disabled', 'true');
   button.textContent = 'Preparing audio…';
@@ -312,14 +326,20 @@ input.addEventListener('input', () => {
   updateCount();
 });
 
-audio.addEventListener('error', () => {
-  if (!audioUrl || !audio.error) return;
+function recoverFromPlaybackError() {
+  if (!clip || !audio.error) return;
+  const focused = document.activeElement;
+  const needsRecovery =
+    focused === audio ||
+    transcript.contains(focused) ||
+    (playerControls?.contains(focused) && focused.matches(':enabled'));
   clearAudio();
   status.textContent = 'Audio unavailable';
   error.textContent =
-    'This browser could not play the generated audio. Try generating it again.';
+    'This browser could not play the generated audio. Select Generate audio to try again.';
+  if (needsRecovery) button.focus();
   record('Native audio playback failed');
-});
+}
 
 window.addEventListener('pagehide', (event) => {
   // Keep the model and clip when Safari puts the page into its back/forward cache.

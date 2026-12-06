@@ -21,9 +21,10 @@ export function formatPlaybackTime(time) {
 }
 
 function spokenTime(time) {
-  const seconds = wholeSeconds(time);
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
+  const hundredths = Math.round(time * 100);
+  if (time > 0 && hundredths === 0) return 'less than 0.01 seconds';
+  const minutes = Math.floor(hundredths / 6000);
+  const remainder = (hundredths % 6000) / 100;
   const secondLabel = remainder + (remainder === 1 ? ' second' : ' seconds');
   if (!minutes) return secondLabel;
   return minutes + (minutes === 1 ? ' minute ' : ' minutes ') + secondLabel;
@@ -76,7 +77,11 @@ export function initialiseAudioPlayer(
   function renderPosition() {
     const seekable = canSeek();
     const total = seekable ? audio.duration : 0;
-    const current = seekable ? audio.currentTime : 0;
+    const current = seekable
+      ? audio.ended
+        ? total
+        : Math.min(audio.currentTime, total)
+      : 0;
     seek.disabled = back.disabled = forward.disabled = !seekable;
     seek.max = String(total);
     seek.value = String(current);
@@ -84,9 +89,11 @@ export function initialiseAudioPlayer(
       '--position',
       (seekable ? (current / total) * 100 : 0) + '%',
     );
-    const positionLabel = seekable
-      ? spokenTime(current) + ' of ' + spokenTime(total)
-      : 'Audio not available for seeking';
+    let positionLabel = 'Audio not available for seeking';
+    if (seekable) {
+      positionLabel = spokenTime(current) + ' of ' + spokenTime(total);
+      if (current === total) positionLabel = 'End of clip, ' + positionLabel;
+    }
     if (seek.getAttribute('aria-valuetext') !== positionLabel) {
       seek.setAttribute('aria-valuetext', positionLabel);
     }
@@ -198,7 +205,7 @@ export function initialiseAudioPlayer(
   forward.addEventListener('click', () => mediaActions.seekforward());
   seek.addEventListener('input', () => seekTo(seek.valueAsNumber));
   seek.addEventListener('keydown', (event) => {
-    // Native 'any' steps can be shorter than the announced time on short clips.
+    // Keep a predictable one-second arrow step, clamped to short clips.
     const offset = arrowSeekOffsets[event.key];
     if (
       !offset ||

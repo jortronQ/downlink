@@ -47,7 +47,10 @@
             <form id="briefing-form">
               <div class="field-heading">
                 <label for="briefing-text">Briefing text</label>
-                <span id="text-count" aria-hidden="true"></span>
+                <span id="text-count">
+                  <span id="text-count-value"></span>
+                  <span class="visually-hidden"> characters</span>
+                </span>
               </div>
               <textarea
                 id="briefing-text"
@@ -57,7 +60,7 @@
                 spellcheck="false"
                 autocorrect="off"
                 autocomplete="off"
-                aria-describedby="text-limit"
+                aria-describedby="text-count"
               >
 Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting ready for the summer growing season. At the coast, volunteers have started their annual count of nesting shorebirds. And tonight, if the skies are clear, look west just after sunset for a chance to see Venus.</textarea>
               <p class="hint" id="text-limit">Up to 350 characters.</p>
@@ -102,6 +105,7 @@ Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting
               controls
               preload="metadata"
               aria-labelledby="clip-label"
+              aria-describedby="transcript-summary"
               hidden
             ></audio>
 
@@ -146,6 +150,7 @@ Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting
                   type="button"
                   id="toggle-playback"
                   aria-label="Play audio"
+                  aria-describedby="transcript-summary"
                   disabled
                 >
                   <svg
@@ -193,6 +198,13 @@ Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting
               </div>
               <p id="playback-error" role="alert"></p>
             </div>
+
+            <details id="clip-transcript" class="transcript" hidden>
+              <summary id="transcript-summary">
+                Transcript · Audio is a spoken alternative to this text
+              </summary>
+              <p id="transcript-text"></p>
+            </details>
 
             <dl class="metrics">
               <div>

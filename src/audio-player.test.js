@@ -180,7 +180,7 @@ it('enables controls only when usable and follows external media events', () => 
   expect(seek.value).toBe('12.6');
   expect(elapsed.textContent).toBe('0:12');
   expect(seek.getAttribute('aria-valuetext')).toBe(
-    '12 seconds of 1 minute 5 seconds',
+    '12.6 seconds of 1 minute 5 seconds',
   );
   audio.pause();
   expect(play.getAttribute('aria-label')).toBe('Play audio');
@@ -199,6 +199,9 @@ it('clamps skips and range input to the actual duration, including fractional en
   forward.emit('click');
   expect(audio.currentTime).toBe(40.2);
   expect(seek.max).toBe('40.2');
+  expect(seek.getAttribute('aria-valuetext')).toBe(
+    'End of clip, 40.2 seconds of 40.2 seconds',
+  );
   back.emit('click');
   expect(audio.currentTime).toBeCloseTo(25.2);
   seek.valueAsNumber = 5.5;
@@ -218,13 +221,35 @@ it('moves by an announced second per arrow press and leaves other keys native', 
   seek.dispatchEvent(right);
   expect(right.defaultPrevented).toBe(true);
   expect(audio.currentTime).toBe(1);
-  expect(seek.getAttribute('aria-valuetext')).toBe('1 second of 40 seconds');
+  expect(seek.getAttribute('aria-valuetext')).toBe('1 second of 40.2 seconds');
 
   const end = Object.assign(new Event('keydown', { cancelable: true }), {
     key: 'End',
   });
   seek.dispatchEvent(end);
   expect(end.defaultPrevented).toBe(false);
+});
+
+it('distinguishes fractional positions within a sub-second clip', () => {
+  const { audio, seek, elapsed, duration, load, loadMetadata } = setup();
+  load();
+  loadMetadata(0.42);
+  expect(seek.getAttribute('aria-valuetext')).toBe('0 seconds of 0.42 seconds');
+  seek.valueAsNumber = 0.17;
+  seek.emit('input');
+  expect(seek.getAttribute('aria-valuetext')).toBe(
+    '0.17 seconds of 0.42 seconds',
+  );
+  audio.currentTime = 0.419;
+  audio.emit('timeupdate');
+  expect(seek.getAttribute('aria-valuetext')).not.toContain('End of clip');
+  audio.ended = true;
+  audio.emit('ended');
+  expect(seek.value).toBe(seek.max);
+  expect(seek.getAttribute('aria-valuetext')).toBe(
+    'End of clip, 0.42 seconds of 0.42 seconds',
+  );
+  expect([elapsed.textContent, duration.textContent]).toEqual(['0:00', '0:00']);
 });
 
 it.each(['0.75', '1', '1.25', '1.5', '1.75', '2'])(
