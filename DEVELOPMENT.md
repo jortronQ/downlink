@@ -4,13 +4,20 @@ For setup and everyday use, see the [README](./README.md).
 
 ## Roadmap
 
+The roadmap describes release goals. Track actionable work in [GitHub Issues](https://github.com/jortronQ/downlink/issues) and release progress in [GitHub Milestones](https://github.com/jortronQ/downlink/milestones).
+
 ### v0.1.1 — Cache diagnostics and performance instrumentation
+
+- Implemented; see the [cache verification results](#v011-cache-verification).
 
 ### v0.1.2 — Accessible custom audio player
 
-- Accessible playback controls, including 15-second skips, adjustable playback speed and basic Media Session integration where supported.
+- Shipped in the [v0.1.2 prerelease](https://github.com/jortronQ/downlink/releases/tag/v0.1.2): accessible playback controls, 15-second skips, adjustable speed, basic Media Session integration where supported, and the A01–A04 accessibility refinements.
 
 ### v0.1.3 — Speech generation optimisation
+
+- Benchmark q8 single-threaded WASM and evaluate alternatives, including WebGPU. Keep q8 WASM as the known-good baseline and fallback. Consider optional WebGPU in this milestone if benchmarks show meaningful gains with acceptable voice quality, reliability, offline operation and target-browser compatibility. Changing the production default requires explicit owner approval based on benchmark evidence.
+- Carry forward outstanding manual accessibility, playback and cache verification.
 
 ### v0.2.0 — Long-form text chunking and generation queue
 
@@ -20,23 +27,30 @@ For setup and everyday use, see the [README](./README.md).
 
 - Automatic chapter advancement, previous and next chapter controls, transcript navigation and chapter-aware Media Session integration.
 
-### v0.3 — Personal library
+### v0.3.0 — Personal library
 
 - Persistent briefing and audio storage using IndexedDB, with a previously generated briefing library.
 - Resume playback position and persist voice and playback preferences.
 - Model caching and storage management.
 
-### v0.4 — Briefing integration
+### v0.4.0 — Briefing integration
 
 - Versioned JSON import format, plus plain-text and Markdown imports.
 - Briefing title, date, chapters and source attribution.
 - Convenient import of ChatGPT-generated content and shareable or downloadable briefing files.
 
-### v1.0 — Progressive web application
+### v1.0.0 — Progressive web application
 
 - Web app manifest, service worker, offline functionality and home-screen installation where supported.
-- Performance optimisation and WebGPU acceleration where practical.
+- Reassess production acceleration for long-form workloads as browser and runtime capabilities evolve.
 - Comprehensive accessibility and cross-browser testing.
+
+## Issue and release workflow
+
+1. Check for an existing issue before opening one. Record the objective, scope, requirements, acceptance criteria and dependencies, and assign the appropriate labels and release milestone. Keep the detailed backlog in GitHub, not in this guide.
+2. Link pull requests to the issues they address and use `Closes #N` only when the issue is fully resolved. Record manual results on the relevant issue, including the build, browser, OS and assistive technology versions where applicable. Prioritise Chrome on iPhone, then Safari on iPhone, then desktop Chrome, Safari and Firefox. Only count iPhone checks as complete once the owner verifies them.
+3. Before a release, review the milestone, the automated checks, the production-build checks and the required manual evidence. Distinguish release-blocking defects from broader verification: keep non-blocking gaps visible and carry them forward as needed without holding up development of later milestones.
+4. With the owner's authorisation, tag the intended commit using three-component semantic versioning (`vMAJOR.MINOR.PATCH`), publish GitHub release notes with the changes, validation and known limitations, and close the milestone when the release is published. Publishing a GitHub release does not deploy Pages; deployment follows the existing `main` workflow below.
 
 ## Automated checks and production preview
 
@@ -90,10 +104,8 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 - [x] Play, pause, resume and seek using the native player. Audio plays in silent mode and continues when the screen is locked or when switching browser tabs.
 - [x] Reuse the loaded model on subsequent requests. With the same narrator and no page reload, generation ran offline after initialisation: 42.3 s online and 43.6 s offline for 18.2 s of audio. The log reported “Reusing loaded Kokoro model” and there were no generation errors.
 - An initial cold attempt after restarting Chrome, loading the page and enabling Airplane Mode failed with “Speech worker stopped unexpectedly”, before any model events. This did not establish a model cache miss; see the [v0.1.1 cache verification](#v011-cache-verification) below.
-- [ ] Verify fresh-context offline failure, reconnect and retry against the updated diagnostics. Check storage-restricted sessions, public-only asset requests and that briefing text and clips do not persist after reload.
-- [ ] Check light and dark modes, larger text sizes, portrait layout and keyboard access. Verify progress announcements, the timer and prevention of simultaneous requests.
-- [ ] Verify native playback speed where available and record the media controls shown on the iPhone Lock Screen and in Control Centre. Background playback does not verify these controls.
-- [ ] Record the browser and OS versions and repeat the applicable checks in the remaining target browsers.
+
+Outstanding coverage is tracked in the [assistive technology](https://github.com/jortronQ/downlink/issues/6), [playback and system media controls](https://github.com/jortronQ/downlink/issues/7) and [cache recovery and privacy](https://github.com/jortronQ/downlink/issues/8) issues.
 
 **Performance baseline (Heart, q8, WASM):** Across three tests, generation averaged **43.5 s** for **18.2 s** of audio, a real-time factor of **about 2.39×**. One run reported approximately **6 s** of model preparation and **44.6 s** of generation (about **2.45×**). The preparation time was not verified as network download time.
 
@@ -116,22 +128,17 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 3. If the worker never becomes ready, the test has not established whether the model files survived. Reconnect and retry in the same page to check recovery. If needed, repeat the restart and generate online first to inspect which Cache Storage entries are already present before any reads.
 4. Separately, warm the model and selected voice online and disconnect **without** closing or reloading the page. Generate again with the same voice and text: this tests live-worker reuse, not persistence. Repeat the tests separately in Safari on iOS and, where available, with storage restricted.
 
-## v0.1.2 manual verification checklist
+## v0.1.2 playback verification
 
 **Local production-build smoke check (Chromium 150.0.7871.250 in Electron, macOS 26.6.2):** Generated audio with both narrators. Verified play, pause, replay after completion, skip boundaries, keyboard seeking and its accessible value, 1.75× speed retention across clip replacement, and in-page Media Session metadata and playback state. At a 320 CSS-pixel viewport in both colour schemes, the page did not scroll horizontally and the player controls measured at least 44 × 44 CSS pixels. This does not verify system media controls, VoiceOver, or any of the target browsers on their own.
 
 Use the production artefact under `/downlink/` on a static host (the local Vite preview is fine for desktop smoke checks). Use the full sample or another briefing that generates more than 15 seconds of audio. Record the browser and OS versions and results separately for Chrome on iOS, Safari on iOS, and desktop Chrome, Safari and Firefox.
 
-- [ ] **Playback:** Before generation and while replacing a clip, the controls are visibly disabled. Generate audio, confirm that playback never starts automatically, then play, pause and resume. Verify that elapsed and total time are readable and that generation time and audio duration still appear separately.
-- [ ] **Seeking and completion:** Tap and drag the slider while paused and while playing. Try both skip buttons mid-clip and near the ends to check that they clamp to the start and end. Let playback finish, check that the slider is at the end and the control says Play, then press Play to confirm it starts again.
-- [ ] **Speed and replacement:** Try all six speeds. While a clip is playing at a non-default speed, generate another clip with the other narrator. Check that the old audio stops, the new clip starts at zero without autoplay, and the selected speed carries over. Reload and check that the speed returns to 1×.
-- [ ] **Layout:** Check light and dark modes on desktop and iPhone. Try a narrow portrait viewport and 200% browser zoom (also check reflow at 320 CSS pixels). Confirm the controls, times and labels do not overlap or require horizontal scrolling, and the slider and buttons are easy to touch.
-- [ ] **Keyboard and VoiceOver:** Tab and Shift+Tab through enabled controls and verify visible focus, Space or Enter on buttons, arrows on the slider, and keyboard selection in the speed menu. With VoiceOver on iPhone and macOS where available, confirm that Play changes to Pause, the skip buttons announce their directions and seconds, the adjustable slider announces elapsed time relative to total time and responds to adjustment gestures, and playback does not produce repeated unsolicited time announcements.
-- [ ] **iOS background and Media Session:** In Chrome and Safari separately, test silent mode, tab switching, backgrounding, and locking/unlocking with playback active. In Lock Screen and Control Centre controls (where exposed), check the briefing title and narrator and try play, pause and the skip actions. Return to the tab and verify that position and button state match. Also test interruption by another audio app and check that generating a new clip removes the previous clip's metadata and controls. Record any actions the OS does not expose; their appearance depends on the browser and OS.
+Media Session integration is optional at runtime. In-page metadata and background playback do not verify the iPhone Lock Screen or Control Centre controls. Track those checks in the [playback verification issue](https://github.com/jortronQ/downlink/issues/7). The app does not save playback speed or audio across reloads.
 
-Media Session integration is optional at runtime. iOS behaviour is not verified for v0.1.2 until tested on device. The app does not save playback speed or audio across reloads.
+## v0.1.2 accessibility refinements
 
-## v0.1.2.1 accessibility refinements
+These refinements were developed under the internal label `v0.1.2.1` and shipped in the `v0.1.2` prerelease, not as a separate release.
 
 | Finding | Remediation                                                                                                                                                                                                                                                                                                         |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -144,11 +151,4 @@ Media Session integration is optional at runtime. iOS behaviour is not verified 
 
 **A02 follow-up in the same browser:** A MediaSource fixture triggered trusted decode and network errors without replacing the audio source. Focus recovered from the transcript disclosure, a focusable transcript descendant and each custom player control. The native audio fallback recovered from a trusted decode error. Focus stayed in the editor and on **Diagnostic log** when those were active, and the audio and transcript cleared together.
 
-### Outstanding manual accessibility tests
-
-Use the production build and record browser, OS and assistive technology versions. Test VoiceOver in Chrome and Safari separately on iPhone, VoiceOver in desktop Safari, and a screen reader with desktop Chrome and Firefox (for example, NVDA on Windows). These fixes do not establish WCAG 2.2 AA conformance.
-
-- [ ] **A01:** Find and expand the transcript using the keyboard and screen reader. Confirm its collapsed/expanded state and its relationship to the spoken audio. Edit the draft during and after generation, then verify the text shown for the original clip, a successful replacement and a failed replacement. At narrow widths and at 200% zoom, check wrapping and visible focus.
-- [ ] **A02:** Cause a fatal media error with focus on a player control, the transcript disclosure, the editor and an unrelated control such as **Diagnostic log**. Confirm that the error and recovery instruction are announced and that focus moves to **Generate audio** only from the disabled player or hidden transcript. Repeat for native audio controls where available.
-- [ ] **A03:** Focus and revisit the textarea with a screen reader at ordinary counts and at the limit. Verify the count and limit are understandable, typing does not trigger unsolicited count announcements, and validation still works.
-- [ ] **A04:** Use the keyboard and screen reader adjustment gestures on a sub-second clip and a longer clip with a fractional duration. Check spoken position changes, the start and end values, and that routine playback does not continually interrupt other speech.
+Track outstanding manual checks in the [assistive technology verification issue](https://github.com/jortronQ/downlink/issues/6). These fixes and local browser results do not establish WCAG 2.2 AA conformance.
