@@ -16,7 +16,7 @@
 - Support system light and dark modes, narrow screens and zoom. Keep touch targets comfortable and never make colour the sole indicator of state.
 - The primary target is Chrome on iOS; Safari on iOS is the secondary mobile target. The desktop targets are Chrome, Safari and Firefox. Verify Chrome and Safari separately on iPhone: shared WebKit foundations do not guarantee identical behaviour.
 - Use feature detection and handle runtime failures instead of branching on browser names or user-agent strings. Keep playback user-initiated.
-- Test native audio playback, WebAssembly inference, module workers, browser storage and Media Session behaviour on each target using the production build without a development server or cross-origin isolation. In v0.1, check public asset caching and browser-provided media controls only. Downlink's Media Session API integration and IndexedDB library are later milestones.
+- Test audio playback, WebAssembly inference, module workers, public asset caching and Media Session behaviour on each target using the production build without a development server or cross-origin isolation. In v0.1, verify basic playback and Media Session actions; chapter controls and the IndexedDB library are later milestones.
 - Record results by browser and OS version. Do not mark iPhone tests complete without the owner's verification.
 
 ## Development commands

@@ -1,5 +1,6 @@
 import './styles.css';
 import workerUrl from './speech-worker.js?worker&url';
+import { initialiseAudioPlayer } from './audio-player.js';
 import { resourceDelivery, secondsLabel } from './resource-timing.js';
 
 const form = document.querySelector('#briefing-form');
@@ -14,9 +15,20 @@ const progressLabel = document.querySelector('#progress-label');
 const firstUse = document.querySelector('#first-use');
 const elapsed = document.querySelector('#elapsed');
 const duration = document.querySelector('#duration');
-const clip = document.querySelector('#clip');
 const clipLabel = document.querySelector('#clip-label');
 const audio = document.querySelector('#audio');
+const player = initialiseAudioPlayer(
+  document.querySelector('#audio-player'),
+  audio,
+  {
+    mediaSession: navigator.mediaSession,
+    createMetadata:
+      typeof MediaMetadata === 'function'
+        ? (narrator) =>
+            new MediaMetadata({ title: 'Downlink briefing', artist: narrator })
+        : undefined,
+  },
+);
 const log = document.querySelector('#log');
 const logEmpty = document.querySelector('#log-empty');
 
@@ -102,12 +114,14 @@ function requestAudio() {
 
 function clearAudio() {
   if (!audioUrl) return;
-  clip.hidden = true;
+  clipLabel.hidden = true;
+  audio.hidden = true;
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
   URL.revokeObjectURL(audioUrl);
   audioUrl = undefined;
+  player?.setClip();
   duration.textContent = '—';
 }
 
@@ -169,8 +183,10 @@ function handleWorkerMessage({ data }) {
         new Blob([data.wav], { type: 'audio/wav' }),
       );
       audio.src = audioUrl;
-      clip.hidden = false;
-      status.textContent = 'Audio ready to play';
+      player?.setClip(clipLabel.textContent);
+      clipLabel.hidden = false;
+      audio.hidden = Boolean(player);
+      status.textContent = 'Audio generated';
       record(
         'Generated ' +
           duration.textContent +
@@ -297,7 +313,7 @@ input.addEventListener('input', () => {
 });
 
 audio.addEventListener('error', () => {
-  if (!audioUrl) return;
+  if (!audioUrl || !audio.error) return;
   clearAudio();
   status.textContent = 'Audio unavailable';
   error.textContent =

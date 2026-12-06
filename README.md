@@ -21,7 +21,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173/downlink/](http://localhost:5173/downlink/). Edit the sample or paste a short English briefing, choose a narrator and select **Generate audio**. When audio is ready, press Play in the native audio player. Its available controls, including playback speed, depend on the browser.
+Open [http://localhost:5173/downlink/](http://localhost:5173/downlink/). Edit the sample or paste a short English briefing, choose a narrator and select **Generate audio**. When audio is ready, press **Play audio** in the Listening Deck. Use the slider or the 15-second skip buttons to move through the clip. The deck remembers your selected playback speed for new clips until you reload or close the page. If the custom controls cannot initialise, the deck shows the browser's native controls when a clip is available.
 
 To check the production artefact:
 
@@ -65,6 +65,14 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 
 **Local v0.1.1 production-build check (Chromium 150.0.7871.250 in Electron, macOS 26.6.2):** Warm offline generation succeeded. After a page reload, emulated offline startup failed before the worker became ready. Reconnecting and retrying on the same page successfully started a new worker, found all four model entries and the Isabella entry already in Cache Storage, and generated audio. This verifies retention across a reload in that browser session, not across a process restart or on GitHub Pages.
 
+**Production v0.1.1 acceptance results (GitHub Pages · Chrome on iOS · owner-verified):** Browser and OS versions were not supplied.
+
+- Persistent model and narrator caching worked in the tested Chrome session.
+- The speech worker and model initialised offline, and both Heart and Isabella generated audio offline.
+- Subsequent requests reused the model in the live worker. Cache and performance diagnostics were accurate.
+- WebAssembly SIMD was validated. The WebGPU API was detected, but GPU inference was not tested.
+- q8 WASM generation still took about 2.4 seconds per second of audio (a real-time factor of about 2.4×).
+
 ### Verify caching on iOS
 
 1. In a normal Chrome session, open the production Pages URL with a working connection. Record the iOS and browser versions. Generate with both voices to warm their caches, and record the **Diagnostic log** entries for model files, narrator data, worker and runtime. Where browser inspection is available, compare the named Cache Storage entries and network requests.
@@ -78,7 +86,7 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 2. Commit the project, then set the local remote with `git remote add origin https://github.com/jortronQ/downlink.git` if it is not already configured. Push with `git push -u origin main`. The workflow checks and builds the app, uploads `dist`, and deploys it. You can also run **Check and deploy Downlink** from the **Actions** tab on `main`. Pull requests run checks only.
 3. Open [https://jortronq.github.io/downlink/](https://jortronq.github.io/downlink/) from the deployment summary. No custom secrets or additional services are required. If you rename the repository, update the Vite base to match.
 
-## v0.1 acceptance results
+## v0.1 initial acceptance results
 
 **Production GitHub Pages · Chrome on iOS · owner-verified.** Browser and iOS version numbers were not recorded. Safari on iOS and production Pages testing in desktop Chrome, Safari and Firefox are still pending. Local desktop Chrome production smoke tests passed during initial development.
 
@@ -86,7 +94,7 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 - [x] Generate intelligible audio of good quality with both Isabella and Heart. The module worker and WASM inference ran successfully.
 - [x] Play, pause, resume and seek using the native player. Audio plays in silent mode and continues when the screen is locked or when switching browser tabs.
 - [x] Reuse the loaded model on subsequent requests. With the same narrator and no page reload, generation ran offline after initialisation: 42.3 s online and 43.6 s offline for 18.2 s of audio. The log reported “Reusing loaded Kokoro model” and there were no generation errors.
-- [ ] Confirm model and voice cache retention across browser restarts. A cold attempt after restarting Chrome, loading the page and enabling Airplane Mode failed with “Speech worker stopped unexpectedly”, before any model events. The cause (including whether the worker or a dependency was unavailable) is unresolved; this does not establish a model cache miss.
+- An initial cold attempt after restarting Chrome, loading the page and enabling Airplane Mode failed with “Speech worker stopped unexpectedly”, before any model events. This did not establish a model cache miss; see the later v0.1.1 production acceptance results above.
 - [ ] Verify fresh-context offline failure, reconnect and retry against the updated diagnostics. Check storage-restricted sessions, public-only asset requests and that briefing text and clips do not persist after reload.
 - [ ] Check light and dark modes, larger text sizes, portrait layout and keyboard access. Verify progress announcements, the timer and prevention of simultaneous requests.
 - [ ] Verify native playback speed where available and record the media controls shown on the iPhone Lock Screen and in Control Centre. Background playback does not verify these controls.
@@ -94,13 +102,28 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 
 **Performance baseline (Heart, q8, WASM):** Across three tests, generation averaged **43.5 s** for **18.2 s** of audio, a real-time factor of **about 2.39×**. One run reported approximately **6 s** of model preparation and **44.6 s** of generation (about **2.45×**). The preparation time was not verified as network download time.
 
+## v0.1.2 manual verification checklist
+
+**Local production-build smoke check (Chromium 150.0.7871.250 in Electron, macOS 26.6.2):** Generated audio with both narrators. Verified play, pause, replay after completion, skip boundaries, keyboard seeking and its accessible value, 1.75× speed retention across clip replacement, and in-page Media Session metadata and playback state. At a 320 CSS-pixel viewport in both colour schemes, the page did not scroll horizontally and the player controls measured at least 44 × 44 CSS pixels. This does not verify system media controls, VoiceOver, or any of the target browsers on their own.
+
+Use the production artefact under `/downlink/` on a static host (the local Vite preview is fine for desktop smoke checks). Use the full sample or another briefing that generates more than 15 seconds of audio. Record the browser and OS versions and results separately for Chrome on iOS, Safari on iOS, and desktop Chrome, Safari and Firefox.
+
+- [ ] **Playback:** Before generation and while replacing a clip, the controls are visibly disabled. Generate audio, confirm that playback never starts automatically, then play, pause and resume. Verify that elapsed and total time are readable and that generation time and audio duration still appear separately.
+- [ ] **Seeking and completion:** Tap and drag the slider while paused and while playing. Try both skip buttons mid-clip and near the ends to check that they clamp to the start and end. Let playback finish, check that the slider is at the end and the control says Play, then press Play to confirm it starts again.
+- [ ] **Speed and replacement:** Try all six speeds. While a clip is playing at a non-default speed, generate another clip with the other narrator. Check that the old audio stops, the new clip starts at zero without autoplay, and the selected speed carries over. Reload and check that the speed returns to 1×.
+- [ ] **Layout:** Check light and dark modes on desktop and iPhone. Try a narrow portrait viewport and 200% browser zoom (also check reflow at 320 CSS pixels). Confirm the controls, times and labels do not overlap or require horizontal scrolling, and the slider and buttons are easy to touch.
+- [ ] **Keyboard and VoiceOver:** Tab and Shift+Tab through enabled controls and verify visible focus, Space or Enter on buttons, arrows on the slider, and keyboard selection in the speed menu. With VoiceOver on iPhone and macOS where available, confirm that Play changes to Pause, the skip buttons announce their directions and seconds, the adjustable slider announces elapsed time relative to total time and responds to adjustment gestures, and playback does not produce repeated unsolicited time announcements.
+- [ ] **iOS background and Media Session:** In Chrome and Safari separately, test silent mode, tab switching, backgrounding, and locking/unlocking with playback active. In Lock Screen and Control Centre controls (where exposed), check the briefing title and narrator and try play, pause and the skip actions. Return to the tab and verify that position and button state match. Also test interruption by another audio app and check that generating a new clip removes the previous clip's metadata and controls. Record any actions the OS does not expose; their appearance depends on the browser and OS.
+
+Media Session integration is optional at runtime. iOS behaviour is not verified for v0.1.2 until tested on device. The app does not save playback speed or audio across reloads.
+
 ## Roadmap
 
 ### v0.1.1 — Cache diagnostics and performance instrumentation
 
 ### v0.1.2 — Accessible custom audio player
 
-- Accessible playback controls, including skip forward and backward, and adjustable playback speed.
+- Accessible playback controls, including 15-second skips, adjustable playback speed and basic Media Session integration where supported.
 
 ### v0.1.3 — Speech generation optimisation
 
@@ -110,7 +133,7 @@ See the [Transformers.js environment options](https://huggingface.co/docs/transf
 
 ### v0.2.1 — Continuous playback and chapter navigation
 
-- Automatic chapter advancement, previous and next chapter controls, transcript navigation and Media Session API integration.
+- Automatic chapter advancement, previous and next chapter controls, transcript navigation and chapter-aware Media Session integration.
 
 ### v0.3 — Personal library
 
