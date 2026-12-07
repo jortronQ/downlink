@@ -57,6 +57,8 @@ async function setup() {
     selectedOptions: [{ label: 'Isabella' }],
   });
   const generate = get('#generate');
+  generate.textContent = 'Generate audio';
+  input.focus = () => (document.activeElement = input);
   generate.focus = () => (document.activeElement = generate);
   const audio = Object.assign(get('#audio'), {
     paused: true,
@@ -187,6 +189,10 @@ it('clears the old clip together, then shows only a successfully generated repla
   app.voice.value = 'af_heart';
   app.voice.selectedOptions = [{ label: 'Heart' }];
   app.submit();
+  expect(app.audio.getAttribute('src')).toBe('blob:first');
+  app.reply('input-accepted', {
+    inputTokens: { tokenCount: 12, tokenLimit: 512 },
+  });
   expect(app.revoke).toHaveBeenCalledWith('blob:first');
   expect(app.audio.getAttribute('src')).toBeNull();
   expect(app.transcript.hidden).toBe(true);
@@ -246,7 +252,7 @@ it('describes the textarea with the current character count without a live regio
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const textarea = html.match(/<textarea[^>]*>/)[0];
   const count = html.match(/<span[^>]*id="text-count"[^>]*>/)[0];
-  expect(textarea).toContain('aria-describedby="text-count"');
+  expect(textarea).toContain('aria-describedby="text-count input-error"');
   expect(textarea).toContain('maxlength="350"');
   expect(count).not.toMatch(/aria-hidden|aria-live|role=/);
 
@@ -258,4 +264,84 @@ it('describes the textarea with the current character count without a live regio
   app.submit();
   expect(app.input.reportValidity).toHaveBeenCalledOnce();
   expect(app.postMessage).not.toHaveBeenCalled();
+});
+
+it('updates the persistent alert on each rejection, keeps focus and audio, and allows retry', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  expect(html).toContain(
+    '<p id="input-error" role="alert" aria-atomic="true"></p>',
+  );
+  const app = await setup();
+  app.submit();
+  app.reply('worker-ready');
+  app.complete();
+  app.transcript.open = true;
+
+  app.input.value = 'Number-heavy briefing';
+  app.generate.focus();
+  const alert = app.get('#input-error');
+  const status = app.get('#status');
+  const messages = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    app.submit();
+    expect(alert.textContent).toBe('');
+    expect(app.generate.getAttribute('aria-disabled')).toBe('true');
+    expect(app.generate.disabled).toBe(false);
+    expect(app.generate.textContent).toBe('Generate audio');
+    expect(app.document.activeElement).toBe(app.generate);
+    const requestCount = app.postMessage.mock.calls.length;
+    app.submit();
+    expect(app.postMessage).toHaveBeenCalledTimes(requestCount);
+    app.reply('generating');
+    expect(status.textContent).toBe('Preparing audio');
+    app.reply('input-rejected', {
+      inputTokens: { tokenCount: 531, tokenLimit: 512 },
+    });
+    expect(status.textContent).toBe('');
+    expect(app.get('#input-error')).toBe(alert);
+    messages.push(alert.textContent);
+    expect(app.generate.getAttribute('aria-disabled')).toBeNull();
+    expect(app.document.activeElement).toBe(app.generate);
+  }
+  expect(messages[0]).toContain('Shorten the text');
+  expect(messages[1]).toBe(messages[0]);
+  expect(app.input.getAttribute('aria-invalid')).toBe('true');
+  expect(app.input.value).toBe('Number-heavy briefing');
+  expect(app.audio.getAttribute('src')).toBe('blob:first');
+  expect(app.mediaSession.metadata.artist).toBe('Isabella');
+  expect(app.transcript.open).toBe(true);
+  expect(app.transcriptText.textContent).toBe('First briefing');
+  expect(app.revoke).not.toHaveBeenCalled();
+  expect(app.get('#elapsed').textContent).toBe('0.1 s');
+
+  app.input.value = 'Shorter briefing';
+  app.input.emit('input');
+  expect(app.input.getAttribute('aria-invalid')).toBeNull();
+  expect(app.get('#input-error').textContent).toBe('');
+  app.submit();
+  app.reply('input-accepted', {
+    inputTokens: { tokenCount: 20, tokenLimit: 512 },
+  });
+  expect(status.textContent).toBe('Generating audio');
+  app.complete();
+  expect(app.transcriptText.textContent).toBe('Shorter briefing');
+  expect(app.audio.getAttribute('src')).toBe('blob:second');
+  expect(app.input.getAttribute('aria-invalid')).toBeNull();
+  expect(alert.textContent).toBe('');
+});
+
+it('does not move focus or mark a newer draft invalid when an earlier submission is rejected', async () => {
+  const app = await setup();
+  app.submit();
+  app.reply('worker-ready');
+  app.input.focus();
+  app.input.value = 'Shorter draft typed during preparation';
+  app.input.emit('input');
+  app.reply('input-rejected', {
+    inputTokens: { tokenCount: 531, tokenLimit: 512 },
+  });
+
+  expect(app.document.activeElement).toBe(app.input);
+  expect(app.input.getAttribute('aria-invalid')).toBeNull();
+  expect(app.get('#input-error').textContent).toContain('Shorten the text');
 });

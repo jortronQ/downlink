@@ -3,6 +3,7 @@ import { KokoroTTS } from 'kokoro-js';
 import wasmModule from '../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url&no-inline';
 import wasmBinary from '../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url&no-inline';
 import { resourceDelivery, secondsLabel } from './resource-timing.js';
+import { guardSpeechTokenizer, SpeechInputTooLong } from './speech-input.js';
 
 const modelId = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const modelFiles = [
@@ -77,7 +78,7 @@ async function prepareModel(runtimeUrls) {
   const start = performance.now();
   let allRead;
   try {
-    model = await KokoroTTS.from_pretrained(modelId, {
+    const loaded = await KokoroTTS.from_pretrained(modelId, {
       dtype: 'q8',
       device: 'wasm',
       progress_callback({ status, file }) {
@@ -102,6 +103,10 @@ async function prepareModel(runtimeUrls) {
         }
       },
     });
+    loaded.tokenizer = guardSpeechTokenizer(loaded.tokenizer, (inputTokens) =>
+      self.postMessage({ type: 'input-accepted', inputTokens }),
+    );
+    model = loaded;
   } catch {
     // Report the observed phase, not an assumed reason for the failure.
   }
@@ -189,7 +194,14 @@ async function generate({ data: { text, voice } }, runtimeUrls) {
         elapsed: secondsSince(start),
       };
       loadedVoices.add(voice);
-    } catch {
+    } catch (error) {
+      if (error instanceof SpeechInputTooLong) {
+        self.postMessage({
+          type: 'input-rejected',
+          inputTokens: error.inputTokens,
+        });
+        return;
+      }
       // Kokoro exposes voice retrieval, text processing and inference as one call.
     }
 

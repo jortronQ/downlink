@@ -256,6 +256,7 @@ progress {
   height: 0.7rem;
   accent-color: var(--accent);
 }
+#input-error:not(:empty),
 #error:not(:empty),
 #playback-error:not(:empty) {
   color: var(--error);

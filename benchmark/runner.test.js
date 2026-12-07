@@ -49,6 +49,17 @@ function harness({ fail, prepareAudio, timeoutMs } = {}) {
         emit({ type: 'generating' });
         time += 2000;
         if (fail === 'hang') return;
+        if (fail === 'input-too-long') {
+          emit({
+            type: 'input-rejected',
+            inputTokens: { tokenCount: 531, tokenLimit: 512 },
+          });
+          return;
+        }
+        emit({
+          type: 'input-accepted',
+          inputTokens: { tokenCount: 100, tokenLimit: 512 },
+        });
         if (fail) emit({ type: 'failed', stage: fail });
         else
           emit({
@@ -191,6 +202,21 @@ describe('benchmark runner', () => {
     expect(workers[0].terminate).toHaveBeenCalledOnce();
     await runner.run({ ...options, repetitions: 1, freshWorker: false });
     expect(workers).toHaveLength(2);
+  });
+
+  it('exports validation rejection separately from inference failure and keeps the worker', async () => {
+    const { runner, workers } = harness({ fail: 'input-too-long' });
+    const batch = await runner.run({ ...options, fixture: fixtures[2] });
+    const { runs, summary } = JSON.parse(exportReport(batch, {}));
+    expect(runs[0]).toMatchObject({
+      status: 'failed',
+      stage: 'input-validation',
+      failure: 'input-too-long',
+      inputTokens: { tokenCount: 531, tokenLimit: 512 },
+    });
+    expect(runs[0]).not.toHaveProperty('generationMs');
+    expect(summary).toMatchObject({ completed: 0, failed: 1, incomplete: 2 });
+    expect(workers[0].terminate).not.toHaveBeenCalled();
   });
 
   it('keeps synthesis timings when audio never becomes playable', async () => {

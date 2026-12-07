@@ -33,7 +33,7 @@ Open [http://localhost:5173/downlink/](http://localhost:5173/downlink/).
 2. Choose a narrator and select **Generate audio**. First use may need an internet connection to download public speech assets. Generation can take a minute or more on a phone; keep Downlink in the foreground on iPhone.
 3. In the **Listening Deck**, select **Play audio** to listen or expand **Transcript** to read the text used for the clip.
 
-Starting another generation replaces the current clip. The selected playback speed carries over to new clips, but closing or reloading the page discards the clip and resets playback speed. If a briefing with dense text (such as a long run of numbers) sounds cut off, try a shorter version. For troubleshooting, expand **Diagnostic log** after selecting **Generate audio**.
+Starting another generation replaces the current clip once the briefing passes validation. A briefing with dense text, such as a long run of numbers, can be too long to speak in one go even under 350 characters. If Downlink asks you to shorten it, your draft and any previous audio remain available. The selected playback speed carries over to new clips, but closing or reloading the page discards the clip and resets playback speed. For troubleshooting, expand **Diagnostic log** after selecting **Generate audio**.
 
 ## Development and licence
 

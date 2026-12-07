@@ -5,6 +5,7 @@ import { resourceDelivery, secondsLabel } from './resource-timing.js';
 
 const form = document.querySelector('#briefing-form');
 const input = document.querySelector('#briefing-text');
+const inputError = document.querySelector('#input-error');
 const count = document.querySelector('#text-count-value');
 const voice = document.querySelector('#voice');
 const button = document.querySelector('#generate');
@@ -64,7 +65,6 @@ function finishRequest() {
   pendingBriefing = undefined;
   voice.disabled = false;
   button.removeAttribute('aria-disabled');
-  button.textContent = 'Generate audio';
 }
 
 function resetWorker() {
@@ -78,6 +78,7 @@ function failRequest(message, diagnostic) {
   record(diagnostic);
   recordConnectivity();
   if (pendingBriefing) {
+    clearAudio();
     finishRequest();
     status.textContent = 'No new audio generated';
     error.textContent = message;
@@ -131,6 +132,28 @@ function clearAudio() {
   duration.textContent = '—';
 }
 
+function recordInputTokens({ tokenCount, tokenLimit }) {
+  record(
+    'Speech input: ' + tokenCount + ' tokens; effective limit: ' + tokenLimit,
+  );
+}
+
+function rejectSpeechInput(inputTokens) {
+  recordInputTokens(inputTokens);
+  record('Briefing rejected before inference');
+  const draftMatchesRequest = input.value.trim() === pendingBriefing.text;
+  finishRequest();
+  elapsed.textContent = clip ? secondsLabel(clip.generationSeconds) : '—';
+  // Let the field alert announce the rejection without moving focus or
+  // publishing a competing completion message to the status region.
+  status.textContent = '';
+  if (draftMatchesRequest) {
+    input.setAttribute('aria-invalid', 'true');
+  }
+  inputError.textContent =
+    'This briefing is too long to generate in one go. Numbers and some words require extra processing. Shorten the text slightly and try again.';
+}
+
 function handleWorkerMessage({ data }) {
   switch (data.type) {
     case 'worker-ready':
@@ -172,7 +195,6 @@ function handleWorkerMessage({ data }) {
     case 'generating': {
       const start = performance.now();
       modelProgress.hidden = true;
-      status.textContent = 'Generating audio';
       record('Generating with ' + pendingBriefing.narrator);
       elapsed.textContent = '0.0 s';
       timer = setInterval(() => {
@@ -180,7 +202,16 @@ function handleWorkerMessage({ data }) {
       }, 250);
       break;
     }
+    case 'input-accepted':
+      recordInputTokens(data.inputTokens);
+      clearAudio();
+      status.textContent = 'Generating audio';
+      break;
+    case 'input-rejected':
+      rejectSpeechInput(data.inputTokens);
+      break;
     case 'complete':
+      clearAudio();
       clip = {
         ...pendingBriefing,
         url: URL.createObjectURL(new Blob([data.wav], { type: 'audio/wav' })),
@@ -284,10 +315,14 @@ form.addEventListener('submit', (event) => {
     narrator: voice.selectedOptions[0].label,
   };
   error.textContent = '';
+  // Clear the persistent alert before each attempt so the same rejection can
+  // be inserted again when the asynchronous worker reply arrives (ARIA19).
+  inputError.textContent = '';
+  input.removeAttribute('aria-invalid');
   voice.disabled = true;
+  // Keep the button focusable and its label stable while the submit guard
+  // prevents another request. Progress is reported in the status region.
   button.setAttribute('aria-disabled', 'true');
-  button.textContent = 'Preparing audio…';
-  clearAudio();
   elapsed.textContent = '—';
   recordConnectivity();
 
@@ -323,6 +358,8 @@ form.addEventListener('submit', (event) => {
 
 input.addEventListener('input', () => {
   input.setCustomValidity('');
+  inputError.textContent = '';
+  input.removeAttribute('aria-invalid');
   updateCount();
 });
 

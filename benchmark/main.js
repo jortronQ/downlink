@@ -140,7 +140,6 @@ form.addEventListener('submit', async (event) => {
   batch = undefined;
   report.value = '';
   runs.replaceChildren();
-  clearAudio();
   const started = { time: new Date().toISOString(), ...browserContext() };
   status.textContent = 'Running 1 of ' + requestedRuns + '…';
   try {

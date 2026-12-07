@@ -122,6 +122,14 @@ function requestAudio(worker, run, request, signal, onReady) {
           case 'generating':
             run.stage = 'generation';
             break;
+          case 'input-accepted':
+            run.inputTokens = data.inputTokens;
+            break;
+          case 'input-rejected':
+            run.stage = 'input-validation';
+            run.inputTokens = data.inputTokens;
+            finish({ failure: 'input-too-long' });
+            break;
           case 'failed':
             finish({ failure: data.stage });
             break;
@@ -219,7 +227,7 @@ export function createBenchmarkRunner({
           ? 'incomplete'
           : 'failed';
       if (signal.aborted) run.failure = signal.reason;
-      resetWorker();
+      if (run.failure !== 'input-too-long') resetWorker();
     }
     onRun(run);
     return run;

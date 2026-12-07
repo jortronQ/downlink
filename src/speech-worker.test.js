@@ -24,6 +24,26 @@ const briefing = {
   data: { text: 'This is a private briefing.', voice: 'bf_isabella' },
 };
 
+function mockSpeechModel(tokenCount = () => 20) {
+  const wav = new ArrayBuffer(64);
+  const infer = vi.fn().mockResolvedValue({
+    audio: new Float32Array(24000),
+    sampling_rate: 24000,
+    toWav: () => wav,
+  });
+  const loaded = {
+    tokenizer: vi.fn((text) => ({
+      input_ids: { dims: [1, tokenCount(text)] },
+    })),
+    generate: vi.fn(async function (text, options) {
+      const { input_ids } = this.tokenizer(text, { truncation: true });
+      return infer(input_ids, options);
+    }),
+  };
+  KokoroTTS.from_pretrained.mockResolvedValue(loaded);
+  return { loaded, infer, wav };
+}
+
 beforeEach(async () => {
   vi.resetModules();
   vi.resetAllMocks();
@@ -43,13 +63,7 @@ afterEach(() => {
 describe('speech worker', () => {
   it('uses one q8 WASM model, ignores overlapping requests and transfers the generated WAV', async () => {
     const [, generate] = addEventListener.mock.calls[0];
-    const wav = new ArrayBuffer(64);
-    const synthesise = vi.fn().mockResolvedValue({
-      audio: new Float32Array(24000),
-      sampling_rate: 24000,
-      toWav: () => wav,
-    });
-    KokoroTTS.from_pretrained.mockResolvedValue({ generate: synthesise });
+    const { loaded, wav } = mockSpeechModel();
 
     await Promise.all([generate(briefing), generate(briefing)]);
     await generate({ data: { ...briefing.data, voice: 'af_heart' } });
@@ -58,8 +72,8 @@ describe('speech worker', () => {
       'onnx-community/Kokoro-82M-v1.0-ONNX',
       { device: 'wasm', dtype: 'q8', progress_callback: expect.any(Function) },
     );
-    expect(synthesise).toHaveBeenCalledTimes(2);
-    expect(synthesise).toHaveBeenLastCalledWith(briefing.data.text, {
+    expect(loaded.generate).toHaveBeenCalledTimes(2);
+    expect(loaded.generate).toHaveBeenLastCalledWith(briefing.data.text, {
       voice: 'af_heart',
     });
     expect(postMessage).toHaveBeenCalledWith({ type: 'model-reused' });
@@ -73,13 +87,7 @@ describe('speech worker', () => {
     const [, generate] = addEventListener.mock.calls[0];
     const match = vi.fn().mockResolvedValue({});
     vi.stubGlobal('caches', { match });
-    KokoroTTS.from_pretrained.mockResolvedValue({
-      generate: vi.fn().mockResolvedValue({
-        audio: new Float32Array(24000),
-        sampling_rate: 24000,
-        toWav: () => new ArrayBuffer(64),
-      }),
-    });
+    mockSpeechModel();
 
     await generate(briefing);
 
@@ -183,9 +191,8 @@ describe('speech worker', () => {
 
   it('reports a generation failure without including upstream details or briefing text', async () => {
     const [, generate] = addEventListener.mock.calls[0];
-    KokoroTTS.from_pretrained.mockResolvedValue({
-      generate: vi.fn().mockRejectedValue(new Error(briefing.data.text)),
-    });
+    const { infer } = mockSpeechModel();
+    infer.mockRejectedValue(new Error(briefing.data.text));
 
     await generate(briefing);
 
@@ -195,6 +202,37 @@ describe('speech worker', () => {
     });
     expect(JSON.stringify(postMessage.mock.calls)).not.toContain(
       briefing.data.text,
+    );
+  });
+
+  it('rejects over-budget input before inference and accepts an edited retry in the same worker', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const { infer, wav } = mockSpeechModel((text) =>
+      text === briefing.data.text ? 531 : 512,
+    );
+    await generate(briefing);
+    expect(infer).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'input-rejected',
+      inputTokens: { tokenCount: 531, tokenLimit: 512 },
+    });
+    expect(JSON.stringify(postMessage.mock.calls)).not.toContain(
+      briefing.data.text,
+    );
+
+    await generate({ data: { ...briefing.data, text: 'Shorter.' } });
+    expect(KokoroTTS.from_pretrained).toHaveBeenCalledOnce();
+    expect(infer).toHaveBeenCalledExactlyOnceWith(
+      { dims: [1, 512] },
+      { voice: briefing.data.voice },
+    );
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'input-accepted',
+      inputTokens: { tokenCount: 512, tokenLimit: 512 },
+    });
+    expect(postMessage).toHaveBeenLastCalledWith(
+      { type: 'complete', wav, seconds: 1, elapsed: expect.any(Number) },
+      [wav],
     );
   });
 });
