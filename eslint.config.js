@@ -10,7 +10,10 @@ export default defineConfig([
     files: ['src/*.test.js', 'benchmark/*.test.js'],
     languageOptions: { globals: globals.node },
   },
-  { files: ['vite.config.js'], languageOptions: { globals: globals.node } },
+  {
+    files: ['vite.config.js', 'scripts/*.js'],
+    languageOptions: { globals: globals.node },
+  },
   {
     files: [
       'benchmark/main.js',

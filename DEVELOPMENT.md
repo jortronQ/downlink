@@ -81,7 +81,23 @@ Open [http://127.0.0.1:4174/downlink/benchmark.html](http://127.0.0.1:4174/downl
 
 ### iPhone HTTPS with a Cloudflare Quick Tunnel
 
-With the built benchmark preview running on port 4174 over HTTP (leave the local TLS variables unset), run [Cloudflare's Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) in a second terminal:
+With [`cloudflared` installed](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) on your PATH, add `--tunnel` to the server command. Downlink does not install it for you.
+
+```sh
+npm run dev -- --tunnel
+npm run preview -- --tunnel
+npm run benchmark:preview -- --tunnel
+```
+
+Run only the command you need. For benchmark testing, run `npm run benchmark:build` first and use **benchmark:preview**, not the dev server. After the launcher reports **Local URL** and **Remote URL**, open the remote HTTPS URL in Chrome on iPhone. It includes `/downlink/benchmark.html` for the benchmark. Tunnel-mode defaults are 5173 (dev), 4173 (preview) and 4174 (benchmark); add `--port 4184` or another unused port after `--tunnel` to override. Without `--tunnel`, normal Vite options and defaults apply.
+
+The tunnel serves a loopback-only HTTP preview; Cloudflare supplies trusted HTTPS and the launcher allows that exact hostname for this Vite process only. The temporary URL is public to anyone who has it. Stop the launcher with Ctrl+C when finished.
+
+To rebuild, leave the preview and tunnel running, run `npm run benchmark:build` in another terminal, then refresh once it finishes. Keep the same tunnel hostname across warm and recovery checks to retain access to that origin's browser caches. Restarting the tunnel gives a new origin; it does not clear the old caches. For a warmed offline run, disconnect the iPhone, not the tunnel. Record the host type: the preview worker may require HTTP cache revalidation even when model assets are cached. A tunnel startup failure offline is not evidence of a model cache miss or a Pages result. Synthesis still runs on the device.
+
+#### Manual tunnel fallback
+
+With the built benchmark preview running on port 4174 over HTTP (leave the local TLS variables unset), run a Quick Tunnel in a second terminal:
 
 ```sh
 cloudflared tunnel --url http://127.0.0.1:4174
@@ -94,7 +110,7 @@ __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=example.trycloudflare.com \
   npm run benchmark:preview -- --host 127.0.0.1 --port 4174 --strictPort
 ```
 
-Open `https://example.trycloudflare.com/downlink/benchmark.html` using your assigned host in Chrome on iPhone. The URL is public to anyone who has it, so stop the tunnel when finished. Keep the same tunnel for warm runs: restarting it assigns a new hostname with separate browser caches. For a warmed offline run, disconnect the iPhone, not the tunnel.
+Open `https://example.trycloudflare.com/downlink/benchmark.html` using your assigned host. Stop both terminal processes when finished.
 
 ### iPhone HTTPS on the local network
 

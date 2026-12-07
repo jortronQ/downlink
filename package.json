@@ -8,11 +8,14 @@
     "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/vite-server.js dev",
+    "dev:tunnel": "node scripts/vite-server.js dev --tunnel",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "node scripts/vite-server.js preview",
+    "preview:tunnel": "node scripts/vite-server.js preview --tunnel",
     "benchmark:build": "vite build --mode benchmark",
-    "benchmark:preview": "vite preview --mode benchmark",
+    "benchmark:preview": "node scripts/vite-server.js benchmark",
+    "benchmark:tunnel": "node scripts/vite-server.js benchmark --tunnel",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
