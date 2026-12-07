@@ -66,6 +66,64 @@ npm run preview
 
 Open [http://localhost:4173/downlink/](http://localhost:4173/downlink/). The preview serves the production assets; the deployed site does not need a running Vite server.
 
+## Speech benchmark (v0.1.3)
+
+[Issue #2](https://github.com/jortronQ/downlink/issues/2) records the desktop investigation. [Issue #3](https://github.com/jortronQ/downlink/issues/3) establishes the unchanged baseline; [#17](https://github.com/jortronQ/downlink/issues/17) expands the voice set after initial baseline measurements, and [#4](https://github.com/jortronQ/downlink/issues/4) compares inference configurations. The comparison reference is the tagged [v0.1.2 production build](https://github.com/jortronQ/downlink/releases/tag/v0.1.2), with q8 WASM, one thread and default synthesis speed. Keep that artefact, or rebuild the tag in a separate checkout, for the production UI check. Do not compare a development-server build.
+
+The local benchmark loads the same production speech worker and matched runtime without changing the production page. It builds into `dist-benchmark`, separate from Pages' `dist`. See the [owner-verified Chrome-on-iPhone screening record](./benchmark-results/README.md) for raw exports and the primary Heart near-limit reference.
+
+```sh
+npm run benchmark:build
+npm run benchmark:preview -- --host 127.0.0.1 --port 4174 --strictPort
+```
+
+Open [http://127.0.0.1:4174/downlink/benchmark.html](http://127.0.0.1:4174/downlink/benchmark.html). For iPhone, use a trusted HTTPS origin for WebGPU and Cache Storage checks. Reuse the same scheme, host and port for warm runs; changing any of them creates a different cache origin.
+
+### iPhone HTTPS with a Cloudflare Quick Tunnel
+
+With the built benchmark preview running on port 4174 over HTTP (leave the local TLS variables unset), run [Cloudflare's Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) in a second terminal:
+
+```sh
+cloudflared tunnel --url http://127.0.0.1:4174
+```
+
+Keep the tunnel running. Restart the preview with only the hostname printed by `cloudflared` on Vite's allowlist. For example, replace `example.trycloudflare.com` below with your assigned hostname, without the scheme or path:
+
+```sh
+__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=example.trycloudflare.com \
+  npm run benchmark:preview -- --host 127.0.0.1 --port 4174 --strictPort
+```
+
+Open `https://example.trycloudflare.com/downlink/benchmark.html` using your assigned host in Chrome on iPhone. The URL is public to anyone who has it, so stop the tunnel when finished. Keep the same tunnel for warm runs: restarting it assigns a new hostname with separate browser caches. For a warmed offline run, disconnect the iPhone, not the tunnel.
+
+### iPhone HTTPS on the local network
+
+Alternatively, with a test certificate trusted by the phone and valid for the Mac's LAN hostname, set `DOWNLINK_BENCHMARK_TLS_KEY` and `DOWNLINK_BENCHMARK_TLS_CERT` to its key and certificate file paths, and replace `--host 127.0.0.1` with `--host 0.0.0.0` in the preview command. Open `https://<Mac-hostname>:4174/downlink/benchmark.html` on the same network. Neither preview method changes production hosting.
+
+### Fixed public fixtures
+
+The [fixture definitions](./benchmark/fixtures.js) are the source of truth. Counts include spaces and punctuation. Use this exact text, narrator ID and default synthesis speed for comparison runs.
+
+- **Short compatibility check — 102 characters:** A short briefing for the final keyboard and audio playback check. This clip should last a few seconds.
+- **Near-limit briefing — 342 characters:** Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting ready for the summer growing season. At the coast, volunteers have started their annual count of nesting shorebirds. And tonight, if the skies are clear, look west just after sunset for a chance to see Venus. Bring a light jacket if you plan to stay after dark.
+- **Number-heavy briefing — 248 characters:** At 07:45 on 12 June 2026, bus 314 ran 8 minutes late. The rainfall gauge showed 12.75 millimetres. Of 1,204 survey responses, 63.5 percent supported option 2. Call 07 5550 0123 before 17:30 and quote reference 90817264. The last word is lighthouse.
+
+### Owner screening: Chrome on iPhone first
+
+1. Record the iPhone model, iOS and Chrome versions in the **Device** field. Keep the phone in the foreground, note charging and Low Power Mode, and don't run another synthesis tab or capability probe during timing. Check the short fixture once on the unchanged production build; play it and confirm the ending.
+2. Start with **short / Isabella / three repetitions**. If this is a clean test origin, label it **Cold assets, online**: only the first run can be cold, and only if the assets were not already cached. Cold testing is optional and may download the q8 weights once. Use a separate clean test origin or deliberately clear data for the test origin yourself only if needed; the harness never deletes browser data. If already warm, label it **Warm caches, online**.
+3. On the same origin, leave **Start with a fresh worker** selected and rerun the same fixture. This tests a new worker with warm caches, then live-worker repeats. Next screen **near-limit / Heart** and **number-heavy / Isabella**, three repeats each. Uncheck **Start with a fresh worker** when you intend to reuse the model; test and note first voice use separately. Listen manually after each batch; the latest WAV is retained. Run a single repetition when checking a specific clip's ending or intelligibility.
+4. Warm the chosen voice online, keep the page open, and disconnect (Airplane Mode with Wi-Fi off). Select **Warmed, offline**, turn off **Start with a fresh worker** and try a short batch. Separately, if checking restart and recovery, ask for a fresh worker and note exactly what was reloaded or restarted. If the worker never becomes ready, do not infer a model cache miss. Reconnect and retry on the same page to check recovery. This is not a guarantee of offline page loading.
+5. Use **Check device capabilities** separately, when no timed batch is active, and copy the JSON for each batch after adding notes. The probe checks both page and dedicated module worker, obtains an adapter/device where available and verifies readback of one compute result. It uses no speech model. A pass does not establish Kokoro compatibility; WASM atomic validation and postable shared memory do not change the one-thread baseline.
+6. After the first Chrome iPhone baseline, repeat the screen in **Safari on iPhone**, then desktop Chrome, Safari and Firefox. Record separate browser/OS versions, observed failures, audible truncation and gaps. Use five or more repetitions across batches when validating promising results. Retain the raw JSON locally and report owner-verified iPhone results separately from automated or desktop findings.
+
+### Reading the results
+
+- Compare fresh-worker and live-worker summaries separately; a cold first run and a live repeat are not equivalent. Report medians, min–max and sample counts. Worker startup is measured on the page; model preparation is the production worker's reported diagnostic, rounded to 0.1 s. Missing timings are not zero. Diagnostics preserve cache observations without interpreting an entry or missing Resource Timing as proof of delivery.
+- Generation is the production worker's synthesis-and-WAV timer. RTF is generation divided by audio duration (lower is better); truncated speech can distort comparisons. **Submit to playable** ends at the browser's `canplay` event, not at actual playback. If readiness is withheld or a run is stopped, the harness records the completed phase metrics alongside an incomplete run. It stops the batch rather than retrying or silently dropping a failure.
+- JSON includes the requested settings, worker evidence, build asset names, dependency versions and browser hints. The fixed production worker configuration and its model-ready/reuse messages provide backend evidence, not operator-level placement. Export contains public fixtures and entered notes, not the WAV or unrelated briefing text; nothing is uploaded by the harness.
+- Keep detailed profiling, GPU tracing and diagnostic experiments separate from comparison batches. Measure sustained runs in comparable power and foreground conditions; variance or a worker exit is not proof of thermal throttling or memory exhaustion.
+
 ## Deploy to GitHub Pages
 
 1. Use `jortronQ/downlink` on GitHub (create it if needed). Use a public repository or a GitHub plan that supports Pages for the repository's visibility. In **Settings → Pages**, select **GitHub Actions** as the source.

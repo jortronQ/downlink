@@ -11,6 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "benchmark:build": "vite build --mode benchmark",
+    "benchmark:preview": "vite preview --mode benchmark",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

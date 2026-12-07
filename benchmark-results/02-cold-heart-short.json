@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "version": "0.1.2",
+    "dependencies": {
+      "kokoro-js": "1.2.1",
+      "@huggingface/transformers": "3.8.1",
+      "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+      "phonemizer": "1.2.1"
+    },
+    "harnessAsset": "/downlink/assets/benchmark-Z36dTBv2.js",
+    "workerAsset": "/downlink/assets/speech-worker-CYZ_nNpe.js"
+  },
+  "requestedInference": {
+    "backend": "wasm",
+    "precision": "q8",
+    "threads": 1,
+    "speed": 1,
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "requestedRevision": "main"
+  },
+  "measurement": "Production worker timings and page audio readiness; no detailed profiling",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.86 Mobile/15E148 Safari/604.1",
+    "platform": "iPhone"
+  },
+  "selectedCondition": "cold-assets-online",
+  "started": {
+    "time": "2026-12-06T08:56:12.322Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "ended": {
+    "time": "2026-12-06T08:56:49.518Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "fixture": {
+    "id": "short",
+    "label": "Short compatibility check",
+    "text": "A short briefing for the final keyboard and audio playback check. This clip should last a few seconds.",
+    "characters": 102
+  },
+  "narrator": {
+    "id": "af_heart",
+    "label": "Heart · American English"
+  },
+  "repetitions": 1,
+  "freshWorker": true,
+  "runs": [
+    {
+      "index": 1,
+      "worker": "fresh",
+      "model": "prepared",
+      "stage": "playable",
+      "diagnostics": [
+        "Model Cache Storage (before preparation): config.json not found; tokenizer.json not found; tokenizer_config.json not found; onnx/model_quantized.onnx not found",
+        "tokenizer.json: read in 0.7 s; delivery source unknown (0.6 s request time)",
+        "config.json: read in 0.7 s; delivery source unknown (0.7 s request time)",
+        "tokenizer_config.json: read in 0.7 s; delivery source unknown (0.7 s request time)",
+        "onnx/model_quantized.onnx: read in 9.1 s; delivery source unknown (8.7 s request time)",
+        "Required model asset reads finished after 9.7 s",
+        "ONNX runtime module: network activity observed (0.4 s request time; 0.0 s response transfer window)",
+        "ONNX runtime WASM: network activity observed (8.2 s request time; 7.6 s response transfer window)",
+        "Model preparation total: 20.0 s",
+        "Remaining initialisation after asset reads: 10.3 s",
+        "Model Cache Storage (after preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model_quantized.onnx present",
+        "Narrator Cache Storage (before first use): not found",
+        "Narrator asset: delivery source unknown (0.6 s request time)",
+        "Narrator Cache Storage (after first use): present"
+      ],
+      "workerStartupMs": 787,
+      "workerScriptDelivery": "network activity observed (0.7 s request time; 0.1 s response transfer window)",
+      "workerCapabilities": {
+        "wasm": true,
+        "simd": true,
+        "webGpuExposed": true
+      },
+      "modelPreparationMs": 20000,
+      "backendEvidence": {
+        "event": "model-ready",
+        "source": "Production worker configured for q8 WASM; no operator-level trace"
+      },
+      "generationMs": 16059.999999999998,
+      "audioSeconds": 6.575,
+      "realTimeFactor": 2.442585551330798,
+      "submitToPlayableMs": 37190,
+      "status": "completed"
+    }
+  ],
+  "owner": {
+    "device": "iPhone 13, iOS 27.2.1 (24B156), Chrome 158.0.8127.86",
+    "observations": ""
+  },
+  "capabilities": {
+    "time": "2026-12-06T08:55:43.956Z",
+    "mainThread": {
+      "secureContext": true,
+      "crossOriginIsolated": false,
+      "wasm": {
+        "exposed": true,
+        "simd": true,
+        "atomicsValidated": true,
+        "sharedArrayBuffer": false,
+        "sharedMemoryPostable": false
+      },
+      "webGpu": {
+        "exposed": true,
+        "adapter": {
+          "shaderF16": true,
+          "fallback": false,
+          "limits": {
+            "maxBufferSize": 715827880,
+            "maxStorageBufferBindingSize": 715827880,
+            "maxStorageBuffersPerShaderStage": 44,
+            "maxComputeInvocationsPerWorkgroup": 1024,
+            "maxComputeWorkgroupStorageSize": 32768,
+            "maxComputeWorkgroupsPerDimension": 65535
+          }
+        },
+        "device": {
+          "shaderF16": true,
+          "limits": {
+            "maxBufferSize": 268435456,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxStorageBuffersPerShaderStage": 8,
+            "maxComputeInvocationsPerWorkgroup": 256,
+            "maxComputeWorkgroupStorageSize": 16384,
+            "maxComputeWorkgroupsPerDimension": 65535
+          }
+        },
+        "computeVerified": true
+      }
+    },
+    "dedicatedWorker": {
+      "secureContext": true,
+      "crossOriginIsolated": false,
+      "wasm": {
+        "exposed": true,
+        "simd": true,
+        "atomicsValidated": true,
+        "sharedArrayBuffer": false,
+        "sharedMemoryPostable": false
+      },
+      "webGpu": {
+        "exposed": true,
+        "adapter": {
+          "shaderF16": true,
+          "fallback": false,
+          "limits": {
+            "maxBufferSize": 715827880,
+            "maxStorageBufferBindingSize": 715827880,
+            "maxStorageBuffersPerShaderStage": 44,
+            "maxComputeInvocationsPerWorkgroup": 1024,
+            "maxComputeWorkgroupStorageSize": 32768,
+            "maxComputeWorkgroupsPerDimension": 65535
+          }
+        },
+        "device": {
+          "shaderF16": true,
+          "limits": {
+            "maxBufferSize": 268435456,
+            "maxStorageBufferBindingSize": 134217728,
+            "maxStorageBuffersPerShaderStage": 8,
+            "maxComputeInvocationsPerWorkgroup": 256,
+            "maxComputeWorkgroupStorageSize": 16384,
+            "maxComputeWorkgroupsPerDimension": 65535
+          }
+        },
+        "computeVerified": true
+      }
+    },
+    "note": "Capability check only; Kokoro was not run."
+  },
+  "summary": {
+    "completed": 1,
+    "failed": 0,
+    "incomplete": 0,
+    "metrics": {
+      "workerStartupMs": {
+        "samples": 1,
+        "min": 787,
+        "median": 787,
+        "max": 787
+      },
+      "modelPreparationMs": {
+        "samples": 1,
+        "min": 20000,
+        "median": 20000,
+        "max": 20000
+      },
+      "generationMs": {
+        "samples": 1,
+        "min": 16059.999999999998,
+        "median": 16059.999999999998,
+        "max": 16059.999999999998
+      },
+      "audioSeconds": {
+        "samples": 1,
+        "min": 6.575,
+        "median": 6.575,
+        "max": 6.575
+      },
+      "realTimeFactor": {
+        "samples": 1,
+        "min": 2.442585551330798,
+        "median": 2.442585551330798,
+        "max": 2.442585551330798
+      },
+      "submitToPlayableMs": {
+        "samples": 1,
+        "min": 37190,
+        "median": 37190,
+        "max": 37190
+      }
+    },
+    "freshWorker": {
+      "completed": 1,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 1,
+          "min": 787,
+          "median": 787,
+          "max": 787
+        },
+        "modelPreparationMs": {
+          "samples": 1,
+          "min": 20000,
+          "median": 20000,
+          "max": 20000
+        },
+        "generationMs": {
+          "samples": 1,
+          "min": 16059.999999999998,
+          "median": 16059.999999999998,
+          "max": 16059.999999999998
+        },
+        "audioSeconds": {
+          "samples": 1,
+          "min": 6.575,
+          "median": 6.575,
+          "max": 6.575
+        },
+        "realTimeFactor": {
+          "samples": 1,
+          "min": 2.442585551330798,
+          "median": 2.442585551330798,
+          "max": 2.442585551330798
+        },
+        "submitToPlayableMs": {
+          "samples": 1,
+          "min": 37190,
+          "median": 37190,
+          "max": 37190
+        }
+      }
+    },
+    "liveWorker": {
+      "completed": 0,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    }
+  }
+}

@@ -1,1 +1,4 @@
 package-lock.json
+dist-benchmark/
+# Preserve the original owner benchmark exports byte for byte.
+benchmark-results/*.json

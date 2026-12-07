@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Downlink speech benchmark</title>
+    <script type="module" src="/benchmark/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Downlink speech benchmark</h1>
+      <p>
+        Local development tool. Uses the production q8 WASM worker and does not
+        clear caches.
+      </p>
+      <form id="benchmark">
+        <fieldset id="settings">
+          <legend>Run settings</legend>
+          <label for="fixture">Fixture</label>
+          <select id="fixture"></select>
+          <p id="fixture-text"></p>
+          <label for="narrator">Narrator</label>
+          <select id="narrator"></select>
+          <label for="repetitions">Repetitions</label>
+          <select id="repetitions">
+            <option>1</option>
+            <option selected>3</option>
+            <option>5</option>
+          </select>
+          <label for="condition">Cache and network condition</label>
+          <select id="condition">
+            <option value="warm-cache-online">Warm caches, online</option>
+            <option value="cold-assets-online">Cold assets, online</option>
+            <option value="warmed-offline">Warmed, offline</option>
+            <option value="offline-restart">Offline restart or recovery</option>
+            <option value="other">Other (describe in notes)</option>
+          </select>
+          <p>
+            This label records your setup; it does not change connectivity or
+            caches.
+          </p>
+          <label class="check">
+            <input type="checkbox" id="fresh-worker" checked />
+            Start with a fresh worker
+          </label>
+          <button type="submit">Run benchmark</button>
+        </fieldset>
+      </form>
+      <div class="actions">
+        <button type="button" id="stop" disabled>Stop batch</button>
+        <button type="button" id="probe">Check device capabilities</button>
+      </div>
+      <p id="status" role="status"></p>
+      <h2>Results</h2>
+      <ol id="runs"></ol>
+      <details id="capabilities" hidden>
+        <summary>Capability check (not Kokoro inference)</summary>
+        <pre id="capability-output"></pre>
+      </details>
+      <h2>Latest audio</h2>
+      <audio
+        id="audio"
+        aria-label="Latest benchmark audio"
+        controls
+        preload="auto"
+        hidden
+      ></audio>
+      <h2>Export results</h2>
+      <label for="device">Device, OS and browser versions</label>
+      <input id="device" type="text" autocomplete="off" />
+      <label for="notes">Observations</label>
+      <textarea id="notes" rows="3" aria-describedby="notes-hint"></textarea>
+      <p id="notes-hint">
+        Note how caches and connectivity were prepared, power conditions, and
+        whether the ending was audible. Include only information you want to
+        share.
+      </p>
+      <label for="report">JSON results</label>
+      <textarea id="report" rows="8" readonly></textarea>
+      <button type="button" id="copy" disabled>Copy JSON</button>
+      <p id="copy-status" role="status"></p>
+    </main>
+  </body>
+</html>

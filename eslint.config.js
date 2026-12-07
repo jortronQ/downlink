@@ -3,12 +3,24 @@ import globals from 'globals';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
 export default defineConfig([
-  globalIgnores(['dist/', 'coverage/']),
+  globalIgnores(['dist/', 'dist-benchmark/', 'coverage/']),
   js.configs.recommended,
   { files: ['src/main.js'], languageOptions: { globals: globals.browser } },
-  { files: ['src/*.test.js'], languageOptions: { globals: globals.node } },
   {
-    files: ['src/speech-worker.js'],
+    files: ['src/*.test.js', 'benchmark/*.test.js'],
+    languageOptions: { globals: globals.node },
+  },
+  { files: ['vite.config.js'], languageOptions: { globals: globals.node } },
+  {
+    files: [
+      'benchmark/main.js',
+      'benchmark/runner.js',
+      'benchmark/capabilities.js',
+    ],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['src/speech-worker.js', 'benchmark/probe-worker.js'],
     languageOptions: { globals: globals.worker },
   },
 ]);
