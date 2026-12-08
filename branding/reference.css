@@ -1,0 +1,197 @@
+.reference-hero .reference-lockup {
+  display: block;
+  width: min(100%, 23rem);
+  height: auto;
+}
+
+.asset-mark,
+.asset-wordmark,
+.asset-lockup {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.asset-mark {
+  width: 3.5rem;
+}
+
+.asset-wordmark {
+  width: 10rem;
+}
+
+.asset-lockup {
+  width: 10.8125rem;
+}
+
+.small-mark-proof {
+  margin-top: 1.5rem;
+  scroll-margin-top: 1rem;
+}
+
+.small-mark-proof > p {
+  margin-block: 0.45rem 0.75rem;
+  color: var(--muted);
+}
+
+.mark-size-grid {
+  display: grid;
+  grid-template-columns: auto repeat(2, 3rem);
+  align-items: center;
+  justify-items: center;
+  gap: 0.4rem 1rem;
+  font-size: 0.875rem;
+}
+
+.mark-size-grid span {
+  justify-self: start;
+}
+
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.swatch-colour {
+  min-height: 4.5rem;
+  background: var(--swatch);
+  border-bottom: 1px solid var(--line);
+}
+
+.swatch-label {
+  padding: 0.75rem;
+}
+
+.swatch-label dt {
+  font-weight: 700;
+}
+
+.swatch-label dd {
+  color: var(--muted);
+  font-size: 0.825rem;
+}
+
+.study .proof-art {
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+}
+
+.asset-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.asset-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+
+.reference-note {
+  margin-top: 0.8rem;
+  color: var(--muted);
+}
+
+.clearance-guide {
+  padding: 7px;
+  outline: 1px dashed var(--preview-muted);
+  outline-offset: -1px;
+}
+
+.clearance-guide img {
+  display: block;
+}
+
+.wordmark-clearance {
+  padding: 8px;
+}
+
+#exports .sample {
+  min-height: 11rem;
+}
+
+.favicon-proof,
+.tile-samples figure,
+.mask-proof {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  color: var(--preview-muted);
+}
+
+.size-samples,
+.tile-samples {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.size-samples span {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.mask-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  aspect-ratio: 1;
+}
+
+/* The guide is an 80%-diameter circle centred on the square tile. */
+.mask-tile::after {
+  content: '';
+  position: absolute;
+  inset: 10%;
+  border: 1px dashed var(--preview-muted);
+  border-radius: 50%;
+}
+
+@media (max-width: 60rem) {
+  .palette-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 46rem) {
+  .palette-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 34rem) {
+  .palette-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 30rem) {
+  #assets .proof-grid,
+  #colour .proof-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .reference-hero .hero-art,
+  .sample,
+  .proof-art,
+  .swatch-colour {
+    forced-color-adjust: none;
+  }
+  .reference-hero .hero-art {
+    background: #101b26;
+  }
+}
