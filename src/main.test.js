@@ -38,7 +38,7 @@ class Element extends EventTarget {
   }
 }
 
-async function setup() {
+async function setup({ rejectArtwork = false } = {}) {
   vi.resetModules();
   const elements = new Map();
   function get(id) {
@@ -107,6 +107,9 @@ async function setup() {
     'MediaMetadata',
     class {
       constructor(metadata) {
+        if (rejectArtwork && metadata.artwork) {
+          throw new TypeError('Artwork is not supported');
+        }
         Object.assign(this, metadata);
       }
     },
@@ -184,6 +187,20 @@ it('clears the old clip together, then shows only a successfully generated repla
   app.submit();
   app.reply('worker-ready');
   app.complete();
+  const { artwork } = app.mediaSession.metadata;
+  expect(app.mediaSession.metadata.title).toBe('Downlink briefing');
+  expect(artwork).toHaveLength(3);
+  for (const [index, size] of [96, 192, 512].entries()) {
+    expect(artwork[index]).toMatchObject({
+      sizes: size + 'x' + size,
+      type: 'image/png',
+    });
+    const url = new URL(artwork[index].src);
+    expect(url.origin).toBe('http://localhost');
+    expect(url.pathname).toMatch(
+      new RegExp('signal-tile-' + size + '.*\\.png$'),
+    );
+  }
   app.transcript.open = true;
   app.input.value = 'Second briefing';
   app.voice.value = 'af_heart';
@@ -204,6 +221,7 @@ it('clears the old clip together, then shows only a successfully generated repla
   expect(app.transcript.hidden).toBe(false);
   expect(app.transcriptText.textContent).toBe('Second briefing');
   expect(app.mediaSession.metadata.artist).toBe('Heart');
+  expect(app.mediaSession.metadata.artwork).toEqual(artwork);
 
   app.input.value = 'Third briefing';
   app.submit();
@@ -214,6 +232,20 @@ it('clears the old clip together, then shows only a successfully generated repla
   expect(app.transcriptText.textContent).toBe('');
   expect(app.mediaSession.metadata).toBeNull();
   expect(app.get('#status').textContent).toBe('No new audio generated');
+});
+
+it('keeps the title, narrator and playback if MediaMetadata rejects artwork', async () => {
+  const app = await setup({ rejectArtwork: true });
+  app.submit();
+  app.reply('worker-ready');
+  app.complete();
+
+  expect(app.mediaSession.metadata).toEqual({
+    title: 'Downlink briefing',
+    artist: 'Isabella',
+  });
+  expect(app.audio.getAttribute('src')).toBe('blob:first');
+  expect(app.play.disabled).toBe(false);
 });
 
 it.each([

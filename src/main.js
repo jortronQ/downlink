@@ -1,7 +1,38 @@
 import './styles.css';
 import workerUrl from './speech-worker.js?worker&url';
+import artwork96 from './assets/brand/signal-tile-96.png?url&no-inline';
+import artwork192 from './assets/brand/signal-tile-192.png?url&no-inline';
+import artwork512 from './assets/brand/signal-tile-512.png?url&no-inline';
 import { initialiseAudioPlayer } from './audio-player.js';
 import { resourceDelivery, secondsLabel } from './resource-timing.js';
+
+const artwork = [
+  {
+    src: new URL(artwork96, location.href).href,
+    sizes: '96x96',
+    type: 'image/png',
+  },
+  {
+    src: new URL(artwork192, location.href).href,
+    sizes: '192x192',
+    type: 'image/png',
+  },
+  {
+    src: new URL(artwork512, location.href).href,
+    sizes: '512x512',
+    type: 'image/png',
+  },
+];
+
+function createMediaMetadata(narrator) {
+  const metadata = { title: 'Downlink briefing', artist: narrator };
+  try {
+    return new MediaMetadata({ ...metadata, artwork });
+  } catch {
+    // Keep the title and narrator if a browser rejects the artwork entries.
+    return new MediaMetadata(metadata);
+  }
+}
 
 const form = document.querySelector('#briefing-form');
 const input = document.querySelector('#briefing-text');
@@ -26,10 +57,7 @@ audio.addEventListener('error', recoverFromPlaybackError);
 const player = initialiseAudioPlayer(playerControls, audio, {
   mediaSession: navigator.mediaSession,
   createMetadata:
-    typeof MediaMetadata === 'function'
-      ? (narrator) =>
-          new MediaMetadata({ title: 'Downlink briefing', artist: narrator })
-      : undefined,
+    typeof MediaMetadata === 'function' ? createMediaMetadata : undefined,
 });
 const log = document.querySelector('#log');
 const logEmpty = document.querySelector('#log-empty');
