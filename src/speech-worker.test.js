@@ -61,6 +61,28 @@ afterEach(() => {
 });
 
 describe('speech worker', () => {
+  it('prepares without synthesising and reuses the model for diagnostic generation', async () => {
+    const { startSpeechWorker } = await import('./speech-worker-core.js');
+    const checkpoint = vi.fn().mockResolvedValue(undefined);
+    const { infer } = mockSpeechModel();
+    startSpeechWorker({ checkpoint });
+    const [, request] = addEventListener.mock.calls
+      .filter(([event]) => event === 'message')
+      .at(-1);
+
+    await request({ data: { type: 'prepare-only' } });
+    expect(postMessage).toHaveBeenCalledWith({ type: 'model-ready' });
+    expect(infer).not.toHaveBeenCalled();
+    await request({ data: { ...briefing.data, type: 'diagnostic-generate' } });
+    expect(KokoroTTS.from_pretrained).toHaveBeenCalledTimes(1);
+    expect(infer).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledWith({ type: 'model-reused' });
+    expect(checkpoint).toHaveBeenCalledWith(
+      'synthesis-returned',
+      'wav-encoding',
+    );
+  });
+
   it('uses one q8 WASM model, ignores overlapping requests and transfers the generated WAV', async () => {
     const [, generate] = addEventListener.mock.calls[0];
     const { loaded, wav } = mockSpeechModel();

@@ -66,6 +66,7 @@ async function reportModelCache(modelFiles, urls, when) {
             .join('; ')
         : 'unavailable to inspect'),
   );
+  return entries?.at(-1);
 }
 
 async function prepareModel(runtimeUrls, settings) {
@@ -82,7 +83,11 @@ async function prepareModel(runtimeUrls, settings) {
   const urls = modelFiles.map(
     (file) => new URL(modelPath + file, env.remoteHost).href,
   );
-  await reportModelCache(modelFiles, urls, 'before preparation');
+  const cache = await reportModelCache(modelFiles, urls, 'before preparation');
+  if (settings.checkpoint)
+    await settings.checkpoint('model-cache-checked', 'model-loading', {
+      weightCache: cache ?? 'unknown',
+    });
 
   const reads = new Map();
   const finished = new Set();
@@ -105,6 +110,7 @@ async function prepareModel(runtimeUrls, settings) {
           resourceDelivery(urls[index], readStart),
       );
       finished.add(file);
+      if (file === settings.weights) settings.weightsRead?.();
       if (finished.size === modelFiles.length && allRead === undefined) {
         allRead = performance.now();
         self.postMessage({ type: 'finishing-model' });
@@ -113,6 +119,7 @@ async function prepareModel(runtimeUrls, settings) {
     loaded.tokenizer = guardSpeechTokenizer(loaded.tokenizer, (inputTokens) =>
       self.postMessage({ type: 'input-accepted', inputTokens }),
     );
+    settings.instrumentModel?.(loaded);
     model = loaded;
   } catch (error) {
     // Report the observed phase, not an assumed reason for the failure.
@@ -166,10 +173,15 @@ async function reportVoiceCache(url, when, narrator) {
   );
 }
 
-async function generate({ data: { text, voice } }, runtimeUrls, settings) {
+async function generate(
+  { data: { text, voice, type } },
+  runtimeUrls,
+  settings,
+) {
   if (busy) return;
-  const narrator = findNarrator(voice);
-  if (!narrator) {
+  const prepareOnly = settings.checkpoint && type === 'prepare-only';
+  const narrator = prepareOnly ? null : findNarrator(voice);
+  if (!prepareOnly && !narrator) {
     reportFailure('invalid-narrator');
     return;
   }
@@ -177,11 +189,16 @@ async function generate({ data: { text, voice } }, runtimeUrls, settings) {
 
   try {
     if (!model) {
+      if (settings.checkpoint && !prepareOnly) {
+        reportFailure('model-not-prepared');
+        return;
+      }
       await prepareModel(runtimeUrls, settings);
       if (!model) return;
     } else {
       self.postMessage({ type: 'model-reused', ...settings.provider });
     }
+    if (prepareOnly) return;
 
     const reusedVoice = loadedVoices.has(voice);
     const url = voiceBase + narrator.id + '.bin';
@@ -195,7 +212,14 @@ async function generate({ data: { text, voice } }, runtimeUrls, settings) {
     const start = performance.now();
     let result;
     try {
+      if (settings.checkpoint)
+        await settings.checkpoint(
+          'narrator-cache-checked',
+          'input-and-narrator-preparation',
+        );
       const audio = await model.generate(text, { voice });
+      if (settings.checkpoint)
+        await settings.checkpoint('synthesis-returned', 'wav-encoding');
       const wav = audio.toWav();
       result = {
         type: 'complete',
@@ -258,9 +282,11 @@ function startWorker(settings) {
   env.backends.onnx.wasm.wasmPaths = runtimeUrls;
 
   self.addEventListener('message', (event) =>
-    generate(event, runtimeUrls, settings).catch(() =>
-      reportFailure('worker-request'),
-    ),
+    settings.checkpoint && event.data?.type === 'checkpoint-ack'
+      ? undefined
+      : generate(event, runtimeUrls, settings).catch(() =>
+          reportFailure('worker-request'),
+        ),
   );
   self.addEventListener('messageerror', () => reportFailure('request-message'));
   self.postMessage({
@@ -273,7 +299,9 @@ function startWorker(settings) {
 
 export function startSpeechWorker(settings = productionModel) {
   try {
-    startWorker(settings);
+    startWorker(
+      settings.checkpoint ? { ...productionModel, ...settings } : settings,
+    );
   } catch {
     reportFailure('worker-initialisation');
   }

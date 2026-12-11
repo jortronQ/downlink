@@ -19,6 +19,7 @@ export default defineConfig([
       'benchmark/main.js',
       'benchmark/runner.js',
       'benchmark/capabilities.js',
+      'benchmark/recovery.js',
     ],
     languageOptions: { globals: globals.browser },
   },
