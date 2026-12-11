@@ -1,6 +1,7 @@
 import './styles.css';
 import workerUrl from './speech-worker.js?worker&url';
 import { initialiseAudioPlayer } from './audio-player.js';
+import { defaultNarrator, findNarrator, narrators } from './narrators.js';
 import { resourceDelivery, secondsLabel } from './resource-timing.js';
 
 const form = document.querySelector('#briefing-form');
@@ -21,6 +22,11 @@ const transcript = document.querySelector('#clip-transcript');
 const transcriptText = document.querySelector('#transcript-text');
 const audio = document.querySelector('#audio');
 const playerControls = document.querySelector('#audio-player');
+
+for (const narrator of narrators) {
+  voice.add(new Option(narrator.label, narrator.id));
+}
+voice.value = defaultNarrator.id;
 // Capture focus before the player handles the error and disables its controls.
 audio.addEventListener('error', recoverFromPlaybackError);
 const player = initialiseAudioPlayer(playerControls, audio, {
@@ -309,10 +315,16 @@ form.addEventListener('submit', (event) => {
     return;
   }
 
+  const narrator = findNarrator(voice.value);
+  if (!narrator) {
+    error.textContent = 'Choose a narrator and try again.';
+    return;
+  }
+
   pendingBriefing = {
     text,
-    voice: voice.value,
-    narrator: voice.selectedOptions[0].label,
+    voice: narrator.id,
+    narrator: narrator.label,
   };
   error.textContent = '';
   // Clear the persistent alert before each attempt so the same rejection can

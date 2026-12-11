@@ -149,7 +149,22 @@ The [fixture definitions](./benchmark/fixtures.js) are the source of truth. Coun
 
 ## Speech implementation
 
-The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). It uses the newer [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) for both voices, with single-threaded WASM instead of depending on the reference Space's custom isolation headers.
+The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). All narrators share the [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and single-threaded WASM worker without requiring cross-origin isolation.
+
+### Narrator verification (v0.1.3)
+
+The [narrator list](./src/narrators.js) is shared by the app, worker and benchmark. Isabella is the default; Heart, Onyx and Daniel are also available. Narrator data is requested only when that voice is used for synthesis. The original v0.1.2 benchmark evidence is unchanged; use all four narrators when validating new candidates for [#4](https://github.com/jortronQ/downlink/issues/4).
+
+**Local production-build check (Electron 43.8.13 / Chromium 150.0.7871.250, arm64 macOS 26.6.2):** All four narrators generated audio. Onyx and Daniel played, appeared in Media Session metadata and populated their Cache Storage entries on first use. Both generated again under emulated offline conditions on first use in a fresh worker whose model had already been warmed. This does not establish offline page startup or iPhone listening quality.
+
+**Owner-verified in Chrome on iPhone 13 ([#17](https://github.com/jortronQ/downlink/issues/17)):** Narrator switching, Media Session metadata, model reuse, cached offline generation, token-budget rejection, VoiceOver announcements and retry after editing all passed. Subjective listening quality was **good** for Isabella and Heart and **acceptable** for Onyx and Daniel. All four narrators are retained, with Isabella as the default.
+
+Regression run sheet for **Chrome on iPhone**:
+
+1. Open the production build online and confirm Isabella is selected. Generate and listen to the short fixture with all four narrators on the same page. Check intelligibility, the final words, and the narrator label. Where supported, check the narrator in Media Session controls.
+2. Change the selection before generating again. The existing clip, transcript and narrator metadata should still describe the old generation. Generate with the new selection and confirm that all three update together. Check the **Diagnostic log** for model reuse, first-use narrator cache entries and live narrator reuse when switching back. Cache presence is not proof of delivery.
+3. Once each narrator has generated online, stay on the page, enable Airplane Mode and turn Wi-Fi off. Generate again with each narrator to verify live-worker offline use. To check persistent narrator caching separately, reconnect, reload the same origin and generate with Isabella only. Disconnect again, then select Onyx and Daniel for their first use in this worker. Record whether both generate from their cached voice data. A failure before worker-ready does not establish a narrator cache miss.
+4. With each new narrator, submit the number-heavy fixture. Expect rejection with the previous clip preserved; then replace the final sentence with “We end.” and confirm the retry plays to the end. Check that the benchmark preview offers all four narrators. Record the device and browser versions and report any failures in #17.
 
 ### Speech input validation
 
@@ -166,7 +181,7 @@ Expand **Diagnostic log** after selecting **Generate audio**. The log separates 
 | Asset                                                          | Source on a cold load                                                                          | What may be reused                                                                                                                                                                                   |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | q8 model weights, model config, tokeniser and tokeniser config | Hugging Face model repository (and its asset redirects)                                        | Transformers.js 3.8.1 checks the origin's `transformers-cache` Cache Storage before fetching; browser HTTP caching may also apply. An initialised model and tokeniser are reused in the live worker. |
-| Isabella and Heart voice data                                  | Separate public Hugging Face voice files, fetched on first use of each voice                   | Kokoro.js 1.2.1 keeps loaded voices in worker memory and checks the separate `kokoro-voices` Cache Storage before fetching.                                                                          |
+| Narrator voice data                                            | Separate public Hugging Face voice files, fetched on first use of each voice                   | Kokoro.js 1.2.1 keeps loaded voices in worker memory and checks the separate `kokoro-voices` Cache Storage before fetching.                                                                          |
 | App and speech worker scripts                                  | Same-origin Pages assets, including the worker bundle with bundled dependencies and phonemiser | Browser HTTP cache only. They are not stored in either model cache.                                                                                                                                  |
 | ONNX Runtime ES module and WASM binary                         | Two separate same-origin Pages assets, from the locked Transformers.js release                 | Browser HTTP cache and the initialised runtime in the live worker, not the model Cache Storage.                                                                                                      |
 

@@ -111,6 +111,50 @@ describe('speech worker', () => {
     });
   });
 
+  it('checks narrator caches only on first use and keeps one model across narrator switches', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const match = vi.fn().mockResolvedValue({});
+    vi.stubGlobal('caches', { match });
+    const { infer } = mockSpeechModel();
+
+    for (const voice of ['am_onyx', 'bm_daniel', 'am_onyx']) {
+      await generate({ data: { ...briefing.data, voice } });
+    }
+    expect(KokoroTTS.from_pretrained).toHaveBeenCalledOnce();
+    expect(infer.mock.calls.map(([, { voice }]) => voice)).toEqual([
+      'am_onyx',
+      'bm_daniel',
+      'am_onyx',
+    ]);
+    const checked = match.mock.calls
+      .filter(([, { cacheName }]) => cacheName === 'kokoro-voices')
+      .map(([url]) => url.split('/').at(-1));
+    expect(checked).toEqual([
+      'am_onyx.bin',
+      'am_onyx.bin',
+      'bm_daniel.bin',
+      'bm_daniel.bin',
+    ]);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'diagnostic',
+      message:
+        'Reusing narrator data in the live worker: Onyx · American English',
+    });
+  });
+
+  it('rejects unknown narrator IDs before loading the model or checking caches', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const match = vi.fn();
+    vi.stubGlobal('caches', { match });
+    await generate({ data: { ...briefing.data, voice: 'af_bella' } });
+    expect(KokoroTTS.from_pretrained).not.toHaveBeenCalled();
+    expect(match).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'failed',
+      stage: 'invalid-narrator',
+    });
+  });
+
   it('does not treat library download callbacks as evidence of a transfer or finished model retrieval', async () => {
     const [, generate] = addEventListener.mock.calls[0];
     const file = 'onnx/model_quantized.onnx';

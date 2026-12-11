@@ -1,5 +1,6 @@
 import { env } from '@huggingface/transformers';
 import { KokoroTTS } from 'kokoro-js';
+import { findNarrator } from './narrators.js';
 import wasmModule from '../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url&no-inline';
 import wasmBinary from '../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url&no-inline';
 import { resourceDelivery, secondsLabel } from './resource-timing.js';
@@ -151,18 +152,20 @@ async function prepareModel(runtimeUrls) {
   self.postMessage({ type: 'model-ready' });
 }
 
-async function reportVoiceCache(url, when) {
+async function reportVoiceCache(url, when, narrator) {
   const entries = await cacheEntries('kokoro-voices', [url]);
   report(
-    'Narrator Cache Storage (' +
-      when +
-      '): ' +
-      (entries?.[0] ?? 'unavailable to inspect'),
+    `Narrator Cache Storage (${when}, ${narrator.label}): ${entries?.[0] ?? 'unavailable to inspect'}`,
   );
 }
 
 async function generate({ data: { text, voice } }, runtimeUrls) {
   if (busy) return;
+  const narrator = findNarrator(voice);
+  if (!narrator) {
+    reportFailure('invalid-narrator');
+    return;
+  }
   busy = true;
 
   try {
@@ -174,11 +177,11 @@ async function generate({ data: { text, voice } }, runtimeUrls) {
     }
 
     const reusedVoice = loadedVoices.has(voice);
-    const url = voiceBase + encodeURIComponent(voice) + '.bin';
+    const url = voiceBase + narrator.id + '.bin';
     if (reusedVoice) {
-      report('Reusing narrator data in the live worker');
+      report(`Reusing narrator data in the live worker: ${narrator.label}`);
     } else {
-      await reportVoiceCache(url, 'before first use');
+      await reportVoiceCache(url, 'before first use', narrator);
     }
 
     self.postMessage({ type: 'generating' });
@@ -207,7 +210,7 @@ async function generate({ data: { text, voice } }, runtimeUrls) {
 
     if (!reusedVoice) {
       report('Narrator asset: ' + resourceDelivery(url, start));
-      await reportVoiceCache(url, 'after first use');
+      await reportVoiceCache(url, 'after first use', narrator);
     }
 
     if (result) {

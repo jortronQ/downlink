@@ -15,8 +15,3 @@ export const fixtures = [
     text: 'At 07:45 on 12 June 2026, bus 314 ran 8 minutes late. The rainfall gauge showed 12.75 millimetres. Of 1,204 survey responses, 63.5 percent supported option 2. Call 07 5550 0123 before 17:30 and quote reference 90817264. The last word is lighthouse.',
   },
 ].map((fixture) => ({ ...fixture, characters: fixture.text.length }));
-
-export const narrators = [
-  { id: 'bf_isabella', label: 'Isabella · British English' },
-  { id: 'af_heart', label: 'Heart · American English' },
-];
