@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "version": "0.1.2",
+    "dependencies": {
+      "kokoro-js": "1.2.1",
+      "@huggingface/transformers": "3.8.1",
+      "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+      "phonemizer": "1.2.1"
+    },
+    "harnessAsset": "/downlink/assets/benchmark-BvJWheRf.js",
+    "workerAsset": "/downlink/assets/speech-worker-1yqAw3eH.js"
+  },
+  "requestedInference": {
+    "backend": "wasm",
+    "precision": "q8",
+    "threads": 1,
+    "speed": 1,
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "requestedRevision": "main"
+  },
+  "measurement": "Production worker timings and page audio readiness; no detailed profiling",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.86 Mobile/15E148 Safari/604.1",
+    "platform": "iPhone"
+  },
+  "selectedCondition": "warm-cache-online",
+  "started": {
+    "time": "2026-12-11T08:37:56.356Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "ended": {
+    "time": "2026-12-11T08:40:13.199Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "fixture": {
+    "id": "near-limit",
+    "label": "Near-limit briefing",
+    "text": "Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting ready for the summer growing season. At the coast, volunteers have started their annual count of nesting shorebirds. And tonight, if the skies are clear, look west just after sunset for a chance to see Venus. Bring a light jacket if you plan to stay after dark.",
+    "characters": 342
+  },
+  "narrator": {
+    "id": "am_onyx",
+    "label": "Onyx · American English"
+  },
+  "repetitions": 3,
+  "freshWorker": false,
+  "runs": [
+    {
+      "index": 1,
+      "worker": "live",
+      "model": "reused",
+      "stage": "playable",
+      "diagnostics": [
+        "Reusing narrator data in the live worker: Onyx · American English"
+      ],
+      "backendEvidence": {
+        "event": "model-reused",
+        "source": "Production worker configured for q8 WASM; no operator-level trace"
+      },
+      "inputTokens": {
+        "tokenCount": 357,
+        "tokenLimit": 512
+      },
+      "generationMs": 41757,
+      "audioSeconds": 17.525,
+      "realTimeFactor": 2.382710413694722,
+      "submitToPlayableMs": 41868,
+      "status": "completed"
+    },
+    {
+      "index": 2,
+      "worker": "live",
+      "model": "reused",
+      "stage": "playable",
+      "diagnostics": [
+        "Reusing narrator data in the live worker: Onyx · American English"
+      ],
+      "backendEvidence": {
+        "event": "model-reused",
+        "source": "Production worker configured for q8 WASM; no operator-level trace"
+      },
+      "inputTokens": {
+        "tokenCount": 357,
+        "tokenLimit": 512
+      },
+      "generationMs": 44701,
+      "audioSeconds": 17.525,
+      "realTimeFactor": 2.550699001426534,
+      "submitToPlayableMs": 46221,
+      "status": "completed"
+    },
+    {
+      "index": 3,
+      "worker": "live",
+      "model": "reused",
+      "stage": "playable",
+      "diagnostics": [
+        "Reusing narrator data in the live worker: Onyx · American English"
+      ],
+      "backendEvidence": {
+        "event": "model-reused",
+        "source": "Production worker configured for q8 WASM; no operator-level trace"
+      },
+      "inputTokens": {
+        "tokenCount": 357,
+        "tokenLimit": 512
+      },
+      "generationMs": 48681,
+      "audioSeconds": 17.525,
+      "realTimeFactor": 2.777803138373752,
+      "submitToPlayableMs": 48754,
+      "status": "completed"
+    }
+  ],
+  "owner": {
+    "device": "iPhone 13, iOS 27.2.1 (24B156), Chrome 158.0.8127.86",
+    "observations": ""
+  },
+  "summary": {
+    "completed": 3,
+    "failed": 0,
+    "incomplete": 0,
+    "metrics": {
+      "workerStartupMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "modelPreparationMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "generationMs": {
+        "samples": 3,
+        "min": 41757,
+        "median": 44701,
+        "max": 48681
+      },
+      "audioSeconds": {
+        "samples": 3,
+        "min": 17.525,
+        "median": 17.525,
+        "max": 17.525
+      },
+      "realTimeFactor": {
+        "samples": 3,
+        "min": 2.382710413694722,
+        "median": 2.550699001426534,
+        "max": 2.777803138373752
+      },
+      "submitToPlayableMs": {
+        "samples": 3,
+        "min": 41868,
+        "median": 46221,
+        "max": 48754
+      }
+    },
+    "freshWorker": {
+      "completed": 0,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    },
+    "liveWorker": {
+      "completed": 3,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 3,
+          "min": 41757,
+          "median": 44701,
+          "max": 48681
+        },
+        "audioSeconds": {
+          "samples": 3,
+          "min": 17.525,
+          "median": 17.525,
+          "max": 17.525
+        },
+        "realTimeFactor": {
+          "samples": 3,
+          "min": 2.382710413694722,
+          "median": 2.550699001426534,
+          "max": 2.777803138373752
+        },
+        "submitToPlayableMs": {
+          "samples": 3,
+          "min": 41868,
+          "median": 46221,
+          "max": 48754
+        }
+      }
+    }
+  }
+}

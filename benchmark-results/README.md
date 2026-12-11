@@ -68,3 +68,37 @@ Tracked in [#19](https://github.com/jortronQ/downlink/issues/19), related to fut
 - This verifies a **pre-inference loss in the matching desktop pipeline**, and strongly explains the iPhone's audible cutoff. The iPhone WAV was not captured. For a target-device repro, compare the complete generated WAV and its final words against native playback and a shorter control before treating the original playback path as independently verified.
 
 **Proposed fix, not implemented:** Check the effective token budget inside the worker, using the same normalisation, narrator phonemisation and tokenizer as generation, including special tokens. For supported input, reuse the checked IDs for inference if the locked API permits it without changing synthesis behaviour. For over-budget input, return a distinct error before ONNX execution, announce it accessibly, preserve the editable briefing, and publish neither partial audio nor a misleading transcript. Keep the current character limit and avoid copying library preprocessing into an independent approximation. Verify exact-limit and over-limit cases, numeric/punctuation-heavy inputs and the fixture's ending in both English variants. Sentence-aware token-bounded chunking belongs in #9.
+
+## Four-narrator baseline supplement — 11 December 2026
+
+The owner ran two more batches on iPhone 13, iOS 27.2.1 (24B156), Chrome 158.0.8127.86: Onyx at 08:37:56 UTC and Daniel at 08:41:59 UTC. Both used the same public 342-character near-limit fixture as tests 04 and 05, with the page visible and online at the start and end. All six runs reused the live worker and loaded model and reached playable audio; none failed or were incomplete. These timings do not constitute per-run listening checks or detailed phase profiling.
+
+Both exports identify the application as `0.1.2`, but their matching asset hashes distinguish the newer development worker and benchmark from the original tests: `speech-worker-1yqAw3eH.js` and `benchmark-BvJWheRf.js`, versus `speech-worker-CYZ_nNpe.js` and `benchmark-Z36dTBv2.js` in tests 02–09. The raw version fields are preserved. Both new exports have matching dependency versions (listed above) and requested settings: q8 WASM, one thread, synthesis speed 1, and `onnx-community/Kokoro-82M-v1.0-ONNX` at requested revision `main`. The worker reports model reuse in the q8 WASM configuration, not an operator-level trace; the exports do not resolve the model revision.
+
+### Individual runs
+
+| Test and raw export                           | Run | Generation (s) | Audio (s) |   RTF | Submit to playable (s) | Tokens / limit |
+| --------------------------------------------- | --: | -------------: | --------: | ----: | ---------------------: | -------------: |
+| [10 — Onyx](./10-warm-onyx-standard.json)     |   1 |         41.757 |    17.525 | 2.383 |                 41.868 |      357 / 512 |
+| [10 — Onyx](./10-warm-onyx-standard.json)     |   2 |         44.701 |    17.525 | 2.551 |                 46.221 |      357 / 512 |
+| [10 — Onyx](./10-warm-onyx-standard.json)     |   3 |         48.681 |    17.525 | 2.778 |                 48.754 |      357 / 512 |
+| [11 — Daniel](./11-warm-daniel-standard.json) |   1 |         43.233 |    17.850 | 2.422 |                 43.412 |      351 / 512 |
+| [11 — Daniel](./11-warm-daniel-standard.json) |   2 |         44.999 |    17.850 | 2.521 |                 45.066 |      351 / 512 |
+| [11 — Daniel](./11-warm-daniel-standard.json) |   3 |         49.629 |    17.850 | 2.780 |                 49.696 |      351 / 512 |
+
+Onyx reused live narrator data in all three runs. Daniel's first run missed the named narrator Cache Storage entry and recorded a **1.4 s** asset request of unknown delivery source within generation (not a verified network download). The entry was present afterwards and runs 2–3 reused the narrator in the live worker. Both batches had a warm model, but not the same initial narrator state.
+
+### Near-limit summary and experimental controls
+
+Values are median (min–max) for three completed runs per narrator. The last column is the increase in generation time from the first to the third run. Tests 04 and 05 did not export token counts; their individual runs are listed above.
+
+| Test / narrator                  |         Generation (s) |              Audio (s) |                 RTF | Submit to playable (s) | Run 1 → 3 |
+| -------------------------------- | ---------------------: | ---------------------: | ------------------: | ---------------------: | --------: |
+| 04 — Heart (historical; primary) | 53.057 (50.253–57.103) | 21.100 (21.100–21.100) | 2.515 (2.382–2.706) | 53.840 (50.534–57.168) |    +13.6% |
+| 05 — Isabella (historical)       | 48.230 (46.209–53.941) | 19.575 (19.575–19.575) | 2.464 (2.361–2.756) | 48.284 (46.294–54.002) |    +16.7% |
+| 10 — Onyx                        | 44.701 (41.757–48.681) | 17.525 (17.525–17.525) | 2.551 (2.383–2.778) | 46.221 (41.868–48.754) |    +16.6% |
+| 11 — Daniel                      | 44.999 (43.233–49.629) | 17.850 (17.850–17.850) | 2.521 (2.422–2.780) | 45.066 (43.412–49.696) |    +14.8% |
+
+Generation grew progressively slower across all four three-run batches, while audio duration stayed fixed within each batch. Thermal throttling is plausible, not confirmed: the owner noted warmth in historical test 07, but the exports do not establish temperature, clocks or power state. The December 6 and 11 runs are historical baselines from different builds and dates, not controlled same-session comparisons. Even tests 10 and 11 differed in voice and initial narrator cache state. Do not use cross-narrator timing differences to claim a speedup.
+
+No additional standalone owner WASM runs are needed to begin [#4](https://github.com/jortronQ/downlink/issues/4). Keep warm Heart near-limit as the primary historical screening reference, and run paired same-session q8 WASM controls for each candidate with matching fixture, narrator, model/narrator warm state and power conditions. Alternate batch order, allow cooldowns and measure sustained generation. Validate promising candidates with all four narrators. Detailed on-device phase profiling, Safari and standalone desktop coverage, and final candidate validation remain outstanding.
