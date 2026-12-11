@@ -72,6 +72,10 @@ Open [http://localhost:4173/downlink/](http://localhost:4173/downlink/). The pre
 
 The local benchmark loads the same production speech worker and matched runtime without changing the production page. It builds into `dist-benchmark`, separate from Pages' `dist`. See the [owner-verified Chrome-on-iPhone screening record](./benchmark-results/README.md) for raw exports and the primary Heart near-limit reference.
 
+For the benchmark-only floating-point WebGPU experiments, see the [desktop screening record](./benchmark-results/webgpu-desktop.md). Use **q8 WASM · production control** for baseline runs. WebGPU runs can fetch separate fp32 (326 MB) or fp16 (163 MB) weights; **GPU kernel evidence** and **Reject CPU node placement** are one-shot diagnostics, not timing modes. Regular WebGPU timing permits mixed placement and does not retry on WASM. Keep the diagnostics separate from comparison timing.
+
+**Owner desktop listening gate ([#4](https://github.com/jortronQ/downlink/issues/4)): passed.** Heart produced complete, clear, good-quality audio with the short and near-limit fixtures on both q8 WASM and fp32 WebGPU, with no unexpected silence, distortion, missing words or premature endings. The owner found fp32 slightly clearer, with possibly more tonal nuance; this is a subjective impression, not a measured quality improvement. fp32 advances to [iPhone compatibility screening](./benchmark-results/webgpu-desktop.md#iphone-compatibility-screening-run-sheet); production remains on q8 WASM.
+
 ```sh
 npm run benchmark:build
 npm run benchmark:preview -- --host 127.0.0.1 --port 4174 --strictPort

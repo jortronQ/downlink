@@ -11,12 +11,25 @@
     <main>
       <h1>Downlink speech benchmark</h1>
       <p>
-        Local development tool. Uses the production q8 WASM worker and does not
-        clear caches.
+        Local development tool. The default is the production q8 WASM control.
+        Experiments can fetch additional model weights and do not clear caches.
       </p>
       <form id="benchmark">
         <fieldset id="settings">
           <legend>Run settings</legend>
+          <label for="inference">Inference configuration</label>
+          <select id="inference"></select>
+          <label for="experiment-mode">WebGPU run mode</label>
+          <select
+            id="experiment-mode"
+            aria-describedby="experiment-hint"
+            disabled
+          ></select>
+          <p id="experiment-hint">
+            Diagnostic modes use one fresh-worker run. Timed WebGPU runs permit
+            CPU placement for unsupported operators; the harness never retries
+            on WASM.
+          </p>
           <label for="fixture">Fixture</label>
           <select id="fixture"></select>
           <p id="fixture-text"></p>

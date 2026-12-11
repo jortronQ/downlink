@@ -23,7 +23,11 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['src/speech-worker.js', 'benchmark/probe-worker.js'],
+    files: [
+      'src/speech-worker-core.js',
+      'benchmark/inference-worker.js',
+      'benchmark/probe-worker.js',
+    ],
     languageOptions: { globals: globals.worker },
   },
 ]);

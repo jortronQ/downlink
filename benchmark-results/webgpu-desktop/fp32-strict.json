@@ -1,0 +1,220 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "version": "0.1.2",
+    "dependencies": {
+      "kokoro-js": "1.2.1",
+      "@huggingface/transformers": "3.8.1",
+      "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+      "phonemizer": "1.2.1"
+    },
+    "harnessAsset": "/downlink/assets/benchmark-COEpHClQ.js",
+    "workerAsset": "/downlink/assets/inference-worker-IMlWSfzW.js"
+  },
+  "requestedInference": {
+    "backend": "webgpu",
+    "precision": "fp32",
+    "threads": 1,
+    "speed": 1,
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "requestedRevision": "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    "weightFile": "onnx/model.onnx",
+    "publishedWeightBytes": 325532232
+  },
+  "mode": "strict",
+  "measurement": "fp32 WebGPU · CPU partitioning allowed · Reject CPU node placement (diagnostic only)",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "MacIntel"
+  },
+  "selectedCondition": "warm-cache-online",
+  "started": {
+    "time": "2026-12-11T09:12:27.414Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "ended": {
+    "time": "2026-12-11T09:12:28.362Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "fixture": {
+    "id": "short",
+    "label": "Short compatibility check",
+    "text": "A short briefing for the final keyboard and audio playback check. This clip should last a few seconds.",
+    "characters": 102
+  },
+  "narrator": {
+    "id": "af_heart",
+    "label": "Heart · American English"
+  },
+  "repetitions": 1,
+  "freshWorker": true,
+  "runs": [
+    {
+      "index": 1,
+      "worker": "fresh",
+      "model": "unknown",
+      "stage": "model-preparation",
+      "diagnostics": [
+        "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+        "WebGPU adapter: {\"vendor\":\"apple\",\"architecture\":\"metal-3\",\"shaderF16\":true,\"timestampQuery\":true,\"maxBufferSize\":4294967292,\"maxStorageBufferBindingSize\":4294967292}",
+        "config.json: read in 0.0 s; no resource timing available",
+        "tokenizer.json: read in 0.0 s; no resource timing available",
+        "tokenizer_config.json: read in 0.0 s; no resource timing available",
+        "onnx/model.onnx: read in 0.2 s; no resource timing available",
+        "WebGPU preparation error: Can't create a session. ERROR_CODE: 1, ERROR_MESSAGE: This session contains graph nodes that are assigned to the default CPU EP, but fallback to CPU EP has been explicitly disabled by the user.",
+        "Required model asset reads finished after 0.2 s",
+        "ONNX runtime module: network activity observed (0.0 s request time; 0.0 s response transfer window)",
+        "ONNX runtime WASM: network activity observed (0.0 s request time; 0.0 s response transfer window)",
+        "Model Cache Storage (after preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present"
+      ],
+      "workerStartupMs": 140.90000009536743,
+      "workerScriptDelivery": "network activity observed (0.1 s request time; 0.1 s response transfer window)",
+      "workerCapabilities": {
+        "wasm": true,
+        "simd": true,
+        "webGpuExposed": true
+      },
+      "failure": "model-initialisation",
+      "status": "failed"
+    }
+  ],
+  "owner": {
+    "device": "Apple M1 Pro (16 GB), macOS 26.6.2 (25G83), standalone Chrome 158.0.8127.109",
+    "observations": ""
+  },
+  "summary": {
+    "completed": 0,
+    "failed": 1,
+    "incomplete": 0,
+    "metrics": {
+      "workerStartupMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "modelPreparationMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "generationMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "audioSeconds": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "realTimeFactor": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "submitToPlayableMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    },
+    "freshWorker": {
+      "completed": 0,
+      "failed": 1,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    },
+    "liveWorker": {
+      "completed": 0,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    }
+  }
+}

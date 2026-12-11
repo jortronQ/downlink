@@ -116,7 +116,14 @@ function requestAudio(worker, run, request, signal, onReady) {
             run.backendEvidence = {
               event: data.type,
               source:
+                data.source ??
                 'Production worker configured for q8 WASM; no operator-level trace',
+            };
+            break;
+          case 'gpu-kernel':
+            run.backendEvidence.gpuKernel = {
+              kernelType: data.kernelType,
+              programName: data.programName,
             };
             break;
           case 'generating':
@@ -147,6 +154,7 @@ function requestAudio(worker, run, request, signal, onReady) {
 export function createBenchmarkRunner({
   createWorker,
   prepareAudio,
+  inspectWaveform = () => undefined,
   now = () => performance.now(),
   workerDelivery = () => undefined,
   timeoutMs = 300_000,
@@ -208,6 +216,7 @@ export function createBenchmarkRunner({
             run.submitToPlayableMs = now() - startedAt;
             run.status = 'completed';
             run.stage = 'playable';
+            run.waveform = inspectWaveform(data.wav);
           } else if (audioFailure) {
             run.failure = audioFailure;
           }

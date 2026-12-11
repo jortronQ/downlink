@@ -1,13 +1,18 @@
 import './styles.css';
 import speechWorkerUrl from '../src/speech-worker.js?worker&url';
+import inferenceWorkerUrl from './inference-worker.js?worker&url';
 import { defaultNarrator, findNarrator, narrators } from '../src/narrators.js';
 import { resourceDelivery } from '../src/resource-timing.js';
 import { probeContext } from './capabilities.js';
 import { fixtures } from './fixtures.js';
+import { experimentModes, inferenceConfigurations } from './inference.js';
 import { createBenchmarkRunner, exportReport } from './runner.js';
+import { inspectWaveform } from './waveform.js';
 
 const form = document.querySelector('#benchmark');
 const settings = document.querySelector('#settings');
+const inference = document.querySelector('#inference');
+const experimentMode = document.querySelector('#experiment-mode');
 const fixtureSelect = document.querySelector('#fixture');
 const narratorSelect = document.querySelector('#narrator');
 const repetitions = document.querySelector('#repetitions');
@@ -24,6 +29,17 @@ let clipUrl;
 let batch;
 let capabilities;
 let probing = false;
+let workerUrl = new URL(speechWorkerUrl, location.href).href;
+
+for (const [id, config] of Object.entries(inferenceConfigurations)) {
+  inference.add(new Option(config.label, id));
+}
+for (const [id, label] of Object.entries(experimentModes)) {
+  experimentMode.add(new Option(label, id));
+}
+inference.addEventListener('change', () => {
+  experimentMode.disabled = inference.value === 'q8-wasm';
+});
 
 for (const fixture of fixtures) {
   fixtureSelect.add(
@@ -82,10 +98,10 @@ function prepareAudio(wav, signal) {
 }
 
 const runner = createBenchmarkRunner({
-  createWorker: () => new Worker(speechWorkerUrl, { type: 'module' }),
+  createWorker: () => new Worker(workerUrl, { type: 'module' }),
   prepareAudio,
-  workerDelivery: (start) =>
-    resourceDelivery(new URL(speechWorkerUrl, location.href).href, start),
+  inspectWaveform,
+  workerDelivery: (start) => resourceDelivery(workerUrl, start),
 });
 
 function appendRun(run) {
@@ -133,7 +149,21 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (settings.disabled || probing) return;
   const selectedCondition = condition.value;
-  const requestedRuns = Number(repetitions.value);
+  const { label, ...requestedInference } =
+    inferenceConfigurations[inference.value];
+  const experimental = requestedInference.backend === 'webgpu';
+  const mode = experimental ? experimentMode.value : 'timing';
+  const requestedRuns = mode === 'timing' ? Number(repetitions.value) : 1;
+  const nextWorkerUrl = new URL(
+    experimental ? inferenceWorkerUrl : speechWorkerUrl,
+    location.href,
+  );
+  if (experimental) {
+    nextWorkerUrl.searchParams.set('configuration', inference.value);
+    nextWorkerUrl.searchParams.set('mode', mode);
+  }
+  if (nextWorkerUrl.href !== workerUrl) runner.dispose();
+  workerUrl = nextWorkerUrl.href;
   settings.disabled = true;
   probe.disabled = true;
   stop.disabled = false;
@@ -149,7 +179,7 @@ form.addEventListener('submit', async (event) => {
       fixture: selectedFixture(),
       narrator: findNarrator(narratorSelect.value),
       repetitions: requestedRuns,
-      freshWorker: freshWorker.checked,
+      freshWorker: freshWorker.checked || mode !== 'timing',
       onRun(run) {
         if (run.status === 'completed' && run.index < requestedRuns) {
           status.textContent =
@@ -161,18 +191,13 @@ form.addEventListener('submit', async (event) => {
       build: {
         ...globalThis.__DOWNLINK_BENCHMARK_BUILD__,
         harnessAsset: new URL(import.meta.url).pathname,
-        workerAsset: new URL(speechWorkerUrl, location.href).pathname,
+        workerAsset: nextWorkerUrl.pathname,
       },
-      requestedInference: {
-        backend: 'wasm',
-        precision: 'q8',
-        threads: 1,
-        speed: 1,
-        model: 'onnx-community/Kokoro-82M-v1.0-ONNX',
-        requestedRevision: 'main',
-      },
-      measurement:
-        'Production worker timings and page audio readiness; no detailed profiling',
+      requestedInference,
+      mode,
+      measurement: experimental
+        ? label + ' · ' + experimentModes[mode]
+        : 'Production worker timings and page audio readiness; no detailed profiling',
       browser: { userAgent: navigator.userAgent, platform: navigator.platform },
       selectedCondition,
       started,
