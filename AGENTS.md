@@ -8,6 +8,7 @@
 - Load the model on demand and reuse it within a live worker. Only one request may be active. The page owns generated audio object URLs and releases replaced clips and resources on non-cached navigation.
 - Keep v0.1 focused on generating and playing one short English briefing at a time. Refer to the [development roadmap](./DEVELOPMENT.md#roadmap) for future milestones; do not introduce persistence, queuing or progressive playback before those milestones.
 - The Vite base is `/downlink/`. Use Vite-managed asset URLs for the app, worker and runtime. Do not assume site-root paths or development-only server behaviour.
+- Before creating or modifying visual assets, follow the [written branding guide](./BRAND.md) for approved sources, colour, sizing and raster exports. Keep the branding exploration and reference pages development-only.
 - Use Australian English and descriptive naming. Comment on constraints or decisions that are not obvious from the code.
 
 ## Accessibility and compatibility

@@ -1,0 +1,1745 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Downlink — Branding exploration</title>
+    <link rel="stylesheet" href="./branding/board.css" />
+    <script type="module" src="./branding/pairing.js"></script>
+  </head>
+  <body>
+    <!-- All lettering and marks are original paths, with no font or image requests. -->
+    <svg
+      class="artwork-library"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <defs>
+        <symbol id="horizon" viewBox="0 0 96 96">
+          <path
+            class="signal-stroke"
+            d="M8.58 40.4 A47 47 0 0 1 87.42 40.4 M19.49 47.48 A34 34 0 0 1 76.51 47.48 M30.39 54.56 A21 21 0 0 1 65.61 54.56 M48 58 V81 M29 66 Q41 69 48 81 Q55 69 67 66"
+          />
+        </symbol>
+        <symbol id="relay" viewBox="0 0 96 96">
+          <path
+            class="signal-stroke"
+            d="M14.06 33.06 A48 48 0 0 1 81.94 33.06 M23.96 42.96 A34 34 0 0 1 72.04 42.96 M33.86 52.86 A20 20 0 0 1 62.14 52.86 M48 58 V83 M33 68 Q42 72 48 83 Q54 72 63 68"
+          />
+        </symbol>
+        <!-- Each cup keeps the same radii and centre in both placements. -->
+        <path
+          id="relay-cup-wide"
+          d="M9.89 60 A44 44 0 0 0 86.11 60 M21.15 53.5 A31 31 0 0 0 74.85 53.5 M32.41 47 A18 18 0 0 0 63.59 47"
+        />
+        <path
+          id="relay-cup-tight"
+          d="M18.56 70.7 A44 44 0 0 0 77.44 70.7 M27.26 61.04 A31 31 0 0 0 68.74 61.04 M35.96 51.38 A18 18 0 0 0 60.04 51.38"
+        />
+        <path
+          id="relay-arrow"
+          d="M48 14 V42 M33 27 Q42 31 48 42 Q54 31 63 27"
+        />
+        <symbol id="relay-wide-in" viewBox="0 0 96 96">
+          <g class="signal-stroke">
+            <use href="#relay-cup-wide" />
+            <use href="#relay-arrow" />
+          </g>
+        </symbol>
+        <symbol id="relay-tight-in" viewBox="0 0 96 96">
+          <g class="signal-stroke">
+            <use href="#relay-cup-tight" />
+            <use href="#relay-arrow" />
+          </g>
+        </symbol>
+        <symbol id="relay-wide-out" viewBox="0 0 96 96">
+          <g class="signal-stroke">
+            <use href="#relay-cup-wide" transform="translate(0 -36)" />
+            <use href="#relay-arrow" transform="translate(0 43)" />
+          </g>
+        </symbol>
+        <symbol id="relay-wide-out-refined" viewBox="0 0 96 96">
+          <path
+            class="signal-stroke relay-small-stroke"
+            d="M8.16 26 A46 46 0 0 0 87.84 26 M21.15 18.5 A31 31 0 0 0 74.85 18.5 M34.14 11 A16 16 0 0 0 61.86 11 M48 63 V86 M31 72 Q42 76 48 86 Q54 76 65 72"
+          />
+        </symbol>
+        <symbol id="relay-tight-out" viewBox="0 0 96 96">
+          <g class="signal-stroke">
+            <use href="#relay-cup-tight" transform="translate(0 -36)" />
+            <use href="#relay-arrow" transform="translate(0 43)" />
+          </g>
+        </symbol>
+        <symbol id="coupled" viewBox="0 0 96 96">
+          <path
+            class="signal-stroke"
+            d="M19.07 27.53 A45 45 0 0 1 76.93 27.53 M28.07 38.25 A31 31 0 0 1 67.93 38.25 M37.07 48.98 A17 17 0 0 1 58.93 48.98 M48 45 V82 M34 68 Q43 72 48 82 Q53 72 62 68"
+          />
+        </symbol>
+
+        <path
+          id="letter-d"
+          d="M7 44 V12 H19 C30 12 36 18 36 28 S30 44 19 44 Z"
+        />
+        <path
+          id="letter-o"
+          d="M58 21 C65 21 70 26 70 33 S65 45 58 45 S46 40 46 33 S51 21 58 21 Z"
+        />
+        <path
+          id="letter-w"
+          d="M80 22 L85.5 41 Q87 46 90 44 Q92 43 93 39 L98 25 L103 39 Q104 43 106 44 Q109 46 110.5 41 L116 22"
+        />
+        <path
+          id="letter-n"
+          d="M126 44 V22 M126 31 C126 25 130.5 21 136 21 C142 21 146 25 146 31 V44"
+        />
+        <g id="lettering-core">
+          <use href="#letter-o" />
+          <use href="#letter-w" />
+          <use href="#letter-n" />
+          <use href="#letter-n" transform="translate(61)" />
+        </g>
+        <path id="letter-k" d="M219 12 V44 M237 22 L219 37 M227 31 L238 44" />
+        <path id="letter-i" d="M172 22 V44 M172 12 h.01" />
+        <path id="letter-l" d="M158 12 V44" />
+        <symbol id="orbit" viewBox="0 0 245 56">
+          <g class="letter-stroke">
+            <use href="#letter-d" />
+            <use href="#lettering-core" />
+            <use href="#letter-l" />
+            <use href="#letter-i" />
+            <use href="#letter-k" />
+          </g>
+        </symbol>
+        <path
+          id="vector-d"
+          d="M7 44 V19 Q7 12 14 12 H19 C30 12 36 18 36 28 S30 44 19 44 Z"
+        />
+        <path
+          id="vector-k"
+          d="M219 12 V44 M237 22 Q231 31 219 37 M227 32 Q232 36 238 44"
+        />
+        <g id="vector-core" class="letter-stroke vector-stroke">
+          <use href="#vector-d" />
+          <use href="#lettering-core" />
+          <use href="#vector-k" />
+        </g>
+        <path id="vector-arrow-tip" d="M151 46 Q155 48 158 53 Q161 48 165 46" />
+        <g id="vector-kerned-prefix">
+          <use href="#vector-d" />
+          <use href="#letter-o" transform="translate(-0.5)" />
+          <use href="#letter-w" transform="translate(-3)" />
+          <use href="#letter-n" transform="translate(-4)" />
+        </g>
+        <g id="vector-kerned-suffix">
+          <use href="#letter-i" transform="translate(-7.5)" />
+          <use href="#letter-n" transform="translate(49.5)" />
+          <use href="#vector-k" transform="translate(-12.5)" />
+        </g>
+        <symbol id="vector" viewBox="0 0 245 56">
+          <g class="letter-stroke vector-stroke" transform="translate(5)">
+            <use href="#vector-kerned-prefix" />
+            <path d="M153 12 V44" />
+            <use href="#vector-kerned-suffix" />
+          </g>
+        </symbol>
+        <g
+          id="lockup-lettering"
+          transform="translate(39.5 -1.72) scale(0.5515)"
+        >
+          <use href="#vector" width="245" height="56"></use>
+        </g>
+        <symbol id="vector-l-drop" viewBox="0 0 245 56">
+          <use href="#vector-core" />
+          <g class="letter-stroke vector-stroke">
+            <use href="#letter-i" />
+            <path d="M158 12 V43" />
+          </g>
+          <g class="letter-stroke vector-arrow">
+            <path d="M158 43 V53" />
+            <use href="#vector-arrow-tip" />
+          </g>
+        </symbol>
+        <symbol id="vector-l-drop-refined" viewBox="0 0 245 62">
+          <!-- Keep the same coordinate scale for the before/after proof. -->
+          <g class="letter-stroke vector-stroke" transform="translate(5)">
+            <use href="#vector-d" />
+            <use href="#letter-o" transform="translate(-0.5)" />
+            <use href="#letter-w" transform="translate(-3)" />
+            <use href="#letter-n" transform="translate(-4)" />
+            <path d="M153 12 V45" />
+            <use href="#letter-i" transform="translate(-5.5)" />
+            <use href="#letter-n" transform="translate(51.5)" />
+            <use href="#vector-k" transform="translate(-10.5)" />
+          </g>
+          <path
+            class="letter-stroke vector-arrow"
+            d="M158 45 V58 M151 50 Q155 52.5 158 58 Q161 52.5 165 50"
+          />
+        </symbol>
+        <symbol id="vector-l-drop-lower" viewBox="0 0 245 67">
+          <g class="letter-stroke vector-stroke" transform="translate(5)">
+            <use href="#vector-kerned-prefix" />
+            <path d="M153 12 V60" />
+            <use href="#vector-kerned-suffix" />
+          </g>
+          <path
+            class="letter-stroke vector-arrow"
+            d="M151 52 Q155 54.5 158 60 Q161 54.5 165 52"
+          />
+        </symbol>
+        <symbol id="vector-i-drop" viewBox="0 0 245 56">
+          <use href="#vector-core" />
+          <g class="letter-stroke vector-stroke">
+            <use href="#letter-l" />
+            <use href="#letter-i" />
+          </g>
+          <g class="letter-stroke vector-arrow">
+            <path d="M172 44 V53" />
+            <use href="#vector-arrow-tip" transform="translate(14)" />
+          </g>
+        </symbol>
+        <symbol id="vector-i-node" viewBox="0 0 245 56">
+          <use href="#vector-core" />
+          <g class="letter-stroke vector-stroke">
+            <use href="#letter-l" />
+            <path d="M172 24 V44" />
+          </g>
+          <path
+            class="letter-stroke vector-arrow"
+            d="M172 5 V15 M167 10 Q170 11 172 15 Q174 11 177 10"
+          />
+        </symbol>
+        <symbol id="carrier" viewBox="0 0 245 56">
+          <g class="letter-stroke">
+            <use href="#letter-d" />
+            <use href="#lettering-core" />
+            <use href="#letter-l" />
+            <use href="#letter-k" />
+            <path d="M172 24 V44" />
+          </g>
+          <path
+            class="letter-signal"
+            d="M164 11 Q172 4 180 11 M168 16 Q172 12 176 16"
+          />
+        </symbol>
+
+        <symbol id="signal-tile" viewBox="0 0 320 320">
+          <rect width="320" height="320" fill="#101b26" />
+          <circle cx="160" cy="160" r="130" fill="none" stroke="#384c5b" />
+          <use
+            href="#relay-wide-in"
+            x="64"
+            y="64"
+            width="192"
+            height="192"
+            color="#8bd5e6"
+          />
+        </symbol>
+        <symbol id="briefing-label" viewBox="0 0 320 320">
+          <rect width="320" height="320" fill="#dceef1" />
+          <path d="M26 26 H294 M26 230 H294" stroke="#798e9c" fill="none" />
+          <use
+            href="#relay-wide-in"
+            x="92"
+            y="60"
+            width="136"
+            height="136"
+            color="#006178"
+          />
+          <use
+            href="#vector"
+            x="64"
+            y="246"
+            width="192"
+            height="44"
+            color="#172938"
+          />
+        </symbol>
+        <symbol id="quiet-field" viewBox="0 0 320 320">
+          <rect width="320" height="320" fill="#006178" />
+          <path
+            d="M-36 191 A205 205 0 0 1 356 191 M-11 217 A179 179 0 0 1 331 217"
+            fill="none"
+            stroke="#8bd5e6"
+            stroke-opacity=".25"
+            stroke-width="2"
+          />
+          <use
+            href="#relay-wide-in"
+            x="90"
+            y="90"
+            width="140"
+            height="140"
+            color="#fff"
+          />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="board-header">
+      <div class="container header-inner">
+        <a class="home-link" href="#top">
+          <img
+            src="./src/assets/brand/lockup.svg"
+            width="173"
+            height="28"
+            alt="Downlink"
+          />
+          <span class="home-link-text">Downlink</span>
+        </a>
+        <nav aria-label="Review sections">
+          <a href="#relay-variants">Relay variants</a>
+          <a href="#vector-variants">Vector variants</a>
+          <a href="#marks">Marks</a><a href="#wordmarks">Wordmarks</a
+          ><a href="#pairing">Pairing</a> <a href="#artwork">Cover artwork</a
+          ><a href="#mastheads">Mastheads</a
+          ><a href="#assessment">Assessment</a>
+          <a href="./brand-reference.html">Brand reference</a>
+        </nav>
+      </div>
+    </header>
+    <main class="container" id="top">
+      <section class="hero dark" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <h1 id="page-title">Branding<br />exploration</h1>
+          <p>
+            Compare the mark and lettering studies that led to Wide entry and
+            Vector. For the final artwork and usage rules, see the
+            <a href="./brand-reference.html">brand reference</a>.
+          </p>
+        </div>
+        <figure class="hero-art">
+          <span
+            class="lockup"
+            role="img"
+            aria-label="Downlink, Wide entry with standard Vector"
+            ><svg
+              class="lockup-art"
+              viewBox="0 0 173 28"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <use
+                class="mark"
+                href="#relay-wide-in"
+                width="28"
+                height="28"
+              ></use>
+              <use href="#lockup-lettering"></use></svg
+          ></span>
+          <figcaption>
+            Selected direction · Wide entry + standard Vector
+          </figcaption>
+        </figure>
+      </section>
+
+      <section
+        class="review-section"
+        id="relay-variants"
+        aria-labelledby="relay-variants-title"
+      >
+        <div class="section-heading">
+          <h2 id="relay-variants-title">Relay · downward arcs</h2>
+          <p>
+            The arcs bow downward like a receiving cup. Compare the same two
+            shapes with the arrow entering from above or leaving below.
+          </p>
+        </div>
+        <div class="refinement" id="wide-exit-refinement">
+          <h3>Wide exit at 16 px</h3>
+          <p>
+            The refinement keeps all three petals, thickens their strokes, and
+            leaves more space above the broader arrow. Compare against Wide
+            entry and the original at actual size.
+          </p>
+          <div class="study-grid mark-refinement">
+            <figure class="study">
+              <figcaption class="study-copy"><h4>Wide entry</h4></figcaption>
+              <div class="scale-rail light">
+                <span
+                  ><svg
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-in"></use></svg
+                  ><small>16 px</small></span
+                ><span
+                  ><svg
+                    width="32"
+                    height="32"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-in"></use></svg
+                  ><small>32 px</small></span
+                ><span
+                  ><svg
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-in"></use></svg
+                  ><small>64 px</small></span
+                >
+              </div>
+              <div class="scale-rail dark">
+                <span
+                  ><svg
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-in"></use></svg
+                  ><small>16 px</small></span
+                ><span
+                  ><svg
+                    width="32"
+                    height="32"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-in"></use></svg
+                  ><small>32 px</small></span
+                ><span
+                  ><svg
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-in"></use></svg
+                  ><small>64 px</small></span
+                >
+              </div>
+            </figure>
+            <figure class="study">
+              <figcaption class="study-copy">
+                <h4>Wide exit · original</h4>
+              </figcaption>
+              <div class="scale-rail light">
+                <span
+                  ><svg
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out"></use></svg
+                  ><small>16 px</small></span
+                ><span
+                  ><svg
+                    width="32"
+                    height="32"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out"></use></svg
+                  ><small>32 px</small></span
+                ><span
+                  ><svg
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out"></use></svg
+                  ><small>64 px</small></span
+                >
+              </div>
+              <div class="scale-rail dark">
+                <span
+                  ><svg
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out"></use></svg
+                  ><small>16 px</small></span
+                ><span
+                  ><svg
+                    width="32"
+                    height="32"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out"></use></svg
+                  ><small>32 px</small></span
+                ><span
+                  ><svg
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out"></use></svg
+                  ><small>64 px</small></span
+                >
+              </div>
+            </figure>
+            <figure class="study">
+              <figcaption class="study-copy">
+                <h4>Wide exit · refined</h4>
+              </figcaption>
+              <div class="scale-rail light">
+                <span
+                  ><svg
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out-refined"></use></svg
+                  ><small>16 px</small></span
+                ><span
+                  ><svg
+                    width="32"
+                    height="32"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out-refined"></use></svg
+                  ><small>32 px</small></span
+                ><span
+                  ><svg
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out-refined"></use></svg
+                  ><small>64 px</small></span
+                >
+              </div>
+              <div class="scale-rail dark">
+                <span
+                  ><svg
+                    width="16"
+                    height="16"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out-refined"></use></svg
+                  ><small>16 px</small></span
+                ><span
+                  ><svg
+                    width="32"
+                    height="32"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out-refined"></use></svg
+                  ><small>32 px</small></span
+                ><span
+                  ><svg
+                    width="64"
+                    height="64"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <use href="#relay-wide-out-refined"></use></svg
+                  ><small>64 px</small></span
+                >
+              </div>
+            </figure>
+          </div>
+        </div>
+        <div class="proof-grid">
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Wide entry Relay mark, arrow above"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#relay-wide-in"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Wide entry</h3>
+              <p>
+                <strong>Arrow above.</strong> The arrow drops into an open cup.
+                The broadest span makes the receiving shape easy to see.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail dark">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-wide-in"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-wide-in"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-wide-in"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Tight entry Relay mark, arrow above"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#relay-tight-in"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Tight entry</h3>
+              <p>
+                <strong>Arrow above.</strong> A narrower cup keeps attention on
+                the arrow. The silhouette is more compact, but the curved bands
+                occupy less width at 16 px.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail dark">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-tight-in"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-tight-in"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-tight-in"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Wide exit Relay mark, arrow below"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#relay-wide-out"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Wide exit</h3>
+              <p>
+                <strong>Arrow below.</strong> Three cups collect the signal
+                before it leaves below. The wider arcs distinguish it from the
+                original Relay.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail dark">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-wide-out"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-wide-out"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-wide-out"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Tight exit Relay mark, arrow below"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#relay-tight-out"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Tight exit</h3>
+              <p>
+                <strong>Arrow below.</strong> A tighter cup and centred arrow
+                make a compact mark. At small sizes, the two parts can read as
+                separate symbols.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail dark">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-tight-out"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-tight-out"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay-tight-out"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+        </div>
+        <p class="recommendation">
+          <strong>Selected mark: Wide entry.</strong>
+          Refined Wide exit keeps the flower-like silhouette and gives the
+          descending arrow more separation at favicon size.
+        </p>
+      </section>
+
+      <section
+        class="review-section"
+        id="vector-variants"
+        aria-labelledby="vector-variants-title"
+      >
+        <div class="section-heading">
+          <h2 id="vector-variants-title">Vector · standalone lettering</h2>
+          <p>
+            These arrow variants replace the full lockup rather than sit next to
+            it. The smaller dark samples show the lettering at the same width as
+            the masthead.
+          </p>
+        </div>
+        <div class="refinement" id="arrow-l-refinement">
+          <h3>Arrow on the l · before and after</h3>
+          <p>
+            The l continues at full weight to the lower arrow point. The l–i gap
+            is tighter; the o–w and i–n spacing from the previous revision is
+            retained.
+          </p>
+          <div class="app-pair kerning-proof">
+            <figure class="study">
+              <figcaption class="study-copy"><h4>Previous</h4></figcaption>
+              <div class="sample word-sample light">
+                <svg
+                  class="word"
+                  viewBox="0 0 245 67"
+                  role="img"
+                  aria-label="Downlink, previous arrow on the l"
+                >
+                  <use
+                    href="#vector-l-drop-refined"
+                    width="245"
+                    height="62"
+                  ></use>
+                </svg>
+              </div>
+              <div class="word-proof dark">
+                <svg
+                  class="word"
+                  viewBox="0 0 245 67"
+                  role="img"
+                  aria-label="Downlink, previous arrow on the l"
+                >
+                  <use
+                    href="#vector-l-drop-refined"
+                    width="245"
+                    height="62"
+                  ></use>
+                </svg>
+              </div>
+            </figure>
+            <figure class="study">
+              <figcaption class="study-copy"><h4>Refined</h4></figcaption>
+              <div class="sample word-sample light">
+                <svg
+                  class="word"
+                  viewBox="0 0 245 67"
+                  role="img"
+                  aria-label="Downlink, refined arrow on the l"
+                >
+                  <use
+                    href="#vector-l-drop-lower"
+                    width="245"
+                    height="67"
+                  ></use>
+                </svg>
+              </div>
+              <div class="word-proof dark">
+                <svg
+                  class="word"
+                  viewBox="0 0 245 67"
+                  role="img"
+                  aria-label="Downlink, refined arrow on the l"
+                >
+                  <use
+                    href="#vector-l-drop-lower"
+                    width="245"
+                    height="67"
+                  ></use>
+                </svg>
+              </div>
+            </figure>
+          </div>
+        </div>
+        <div class="proof-grid">
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink, Standard Vector"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector"></use>
+              </svg>
+            </div>
+            <div class="word-proof dark">
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Standard Vector</h3>
+              <p>
+                The same spacing as the standalone wordmark, without the arrow.
+                Use it whenever a separate mark is present.
+              </p>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink, Arrow on the l"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector-l-drop"></use>
+              </svg>
+            </div>
+            <div class="word-proof dark">
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector-l-drop"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Arrow on the l</h3>
+              <p>
+                The tall l becomes a swept arrow below the baseline. It leaves
+                the i intact and reads most clearly as both lettering and a
+                mark.
+              </p>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink, Arrow on the i stem"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector-i-drop"></use>
+              </svg>
+            </div>
+            <div class="word-proof dark">
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector-i-drop"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Arrow on the i stem</h3>
+              <p>
+                The dotted i stays recognisable while its stem drops below the
+                baseline. The arrow sits closer to the letter’s neighbours.
+              </p>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink, Arrow above the i"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector-i-node"></use>
+              </svg>
+            </div>
+            <div class="word-proof dark">
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector-i-node"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3>Arrow above the i</h3>
+              <p>
+                A tiny downward arrow replaces the dot. The baseline stays
+                clean, but the arrow may read as a dot at masthead size.
+              </p>
+            </div>
+          </article>
+        </div>
+        <p class="recommendation">
+          <strong
+            >Use the updated arrow on the l for standalone lettering.</strong
+          >
+          The longer stem carries the direction without sacrificing the i dot.
+          Keep standard Vector next to every separate mark.
+        </p>
+      </section>
+
+      <section class="review-section" id="marks" aria-labelledby="marks-title">
+        <div class="section-heading">
+          <h2 id="marks-title">Receiving marks</h2>
+          <p>
+            Each uses three concentric arcs and one swept arrow. Compare how the
+            curves narrow and pass the signal down.
+          </p>
+        </div>
+        <div class="study-grid">
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Horizon signal mark"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#horizon"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3><span class="index">01</span> Horizon</h3>
+              <p>
+                Broad, shallow rings above a swept arrow. The most open
+                silhouette, but the closest to familiar wireless and download
+                marks.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail light">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#horizon"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="24"
+                      height="24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#horizon"></use></svg
+                    ><small>24</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#horizon"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="48"
+                      height="48"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#horizon"></use></svg
+                    ><small>48</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#horizon"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Relay signal mark"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#relay"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3><span class="index">02</span> Relay</h3>
+              <p>
+                Steeper rings narrow towards a swept fork. The shaft follows the
+                arc spacing, keeping the arrow and signal in one vertical
+                rhythm.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail light">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="24"
+                      height="24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay"></use></svg
+                    ><small>24</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="48"
+                      height="48"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay"></use></svg
+                    ><small>48</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#relay"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample mark-sample light"
+              role="img"
+              aria-label="Coupled signal mark"
+            >
+              <svg class="mark" aria-hidden="true" focusable="false">
+                <use href="#coupled"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3><span class="index">03</span> Coupled</h3>
+              <p>
+                The innermost arc meets the shaft directly. The most unified
+                silhouette at display sizes; the join can read as a knot at 16
+                px.
+              </p>
+              <figure class="scale">
+                <figcaption>Actual size · CSS px</figcaption>
+                <div class="scale-rail light">
+                  <span
+                    ><svg
+                      width="16"
+                      height="16"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#coupled"></use></svg
+                    ><small>16</small></span
+                  >
+                  <span
+                    ><svg
+                      width="24"
+                      height="24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#coupled"></use></svg
+                    ><small>24</small></span
+                  >
+                  <span
+                    ><svg
+                      width="32"
+                      height="32"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#coupled"></use></svg
+                    ><small>32</small></span
+                  >
+                  <span
+                    ><svg
+                      width="48"
+                      height="48"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#coupled"></use></svg
+                    ><small>48</small></span
+                  >
+                  <span
+                    ><svg
+                      width="64"
+                      height="64"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <use href="#coupled"></use></svg
+                    ><small>64</small></span
+                  >
+                </div>
+              </figure>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section
+        class="review-section"
+        id="wordmarks"
+        aria-labelledby="wordmarks-title"
+      >
+        <div class="section-heading">
+          <h2 id="wordmarks-title">Wordmark directions</h2>
+          <p>
+            The three original lettering directions. Standard Vector is the
+            wordmark used in the lockups below.
+          </p>
+        </div>
+        <div class="study-grid">
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink in Orbit lettering"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#orbit"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3><span class="index">A</span> Orbit</h3>
+              <p>
+                Rounded, even-weight lettering with an open w. Most at home
+                beside the app’s system type; least distinctive on its own.
+              </p>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink in Vector lettering"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#vector"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3><span class="index">B</span> Vector</h3>
+              <p>
+                A rounded shoulder on the D and a swept k echo the mark. The
+                other letters stay quiet, with a slightly heavier stroke for
+                small mastheads.
+              </p>
+            </div>
+          </article>
+          <article class="study">
+            <div
+              class="sample word-sample light"
+              role="img"
+              aria-label="Downlink in Carrier lettering"
+            >
+              <svg class="word" aria-hidden="true" focusable="false">
+                <use href="#carrier"></use>
+              </svg>
+            </div>
+            <div class="study-copy">
+              <h3><span class="index">C</span> Carrier</h3>
+              <p>
+                Two tiny arcs replace the i dot. It reads as Downlink without a
+                separate mark, but the arcs can merge at masthead size.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section
+        class="review-section"
+        id="pairing"
+        aria-labelledby="pairing-title"
+      >
+        <div class="section-heading">
+          <h2 id="pairing-title">Compare lockups</h2>
+          <p>
+            Choose a signal mark to preview it with standard Vector in each
+            colour treatment and in the mastheads below.
+          </p>
+        </div>
+        <div class="pair-controls">
+          <label for="mark-choice"
+            >Signal mark
+            <select id="mark-choice">
+              <option value="horizon">01 Horizon</option>
+              <option value="relay">02 Relay</option>
+              <option value="coupled">03 Coupled</option>
+              <optgroup label="Relay · downward arcs">
+                <option value="relay-wide-in" selected>Wide entry</option>
+                <option value="relay-tight-in">Tight entry</option>
+                <option value="relay-wide-out">Wide exit</option>
+                <option value="relay-wide-out-refined">
+                  Wide exit · refined
+                </option>
+                <option value="relay-tight-out">Tight exit</option>
+              </optgroup>
+            </select>
+          </label>
+        </div>
+        <div class="proof-grid" id="pairing-proofs">
+          <figure class="proof">
+            <div class="proof-art light">
+              <span
+                class="lockup"
+                role="img"
+                aria-label="Downlink, Wide entry with standard Vector"
+                ><svg
+                  class="lockup-art"
+                  viewBox="0 0 173 28"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <use
+                    class="mark"
+                    href="#relay-wide-in"
+                    width="28"
+                    height="28"
+                  ></use>
+                  <use href="#lockup-lettering"></use></svg
+              ></span>
+            </div>
+            <figcaption>Light</figcaption>
+          </figure>
+          <figure class="proof">
+            <div class="proof-art dark">
+              <span
+                class="lockup"
+                role="img"
+                aria-label="Downlink, Wide entry with standard Vector"
+                ><svg
+                  class="lockup-art"
+                  viewBox="0 0 173 28"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <use
+                    class="mark"
+                    href="#relay-wide-in"
+                    width="28"
+                    height="28"
+                  ></use>
+                  <use href="#lockup-lettering"></use></svg
+              ></span>
+            </div>
+            <figcaption>Dark</figcaption>
+          </figure>
+          <figure class="proof">
+            <div class="proof-art light mono">
+              <span
+                class="lockup"
+                role="img"
+                aria-label="Downlink, Wide entry with standard Vector"
+                ><svg
+                  class="lockup-art"
+                  viewBox="0 0 173 28"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <use
+                    class="mark"
+                    href="#relay-wide-in"
+                    width="28"
+                    height="28"
+                  ></use>
+                  <use href="#lockup-lettering"></use></svg
+              ></span>
+            </div>
+            <figcaption>Monochrome on light</figcaption>
+          </figure>
+          <figure class="proof">
+            <div class="proof-art dark mono">
+              <span
+                class="lockup"
+                role="img"
+                aria-label="Downlink, Wide entry with standard Vector"
+                ><svg
+                  class="lockup-art"
+                  viewBox="0 0 173 28"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <use
+                    class="mark"
+                    href="#relay-wide-in"
+                    width="28"
+                    height="28"
+                  ></use>
+                  <use href="#lockup-lettering"></use></svg
+              ></span>
+            </div>
+            <figcaption>Monochrome on dark</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section
+        class="review-section"
+        id="artwork"
+        aria-labelledby="artwork-title"
+      >
+        <div class="section-heading">
+          <h2 id="artwork-title">Cover artwork</h2>
+          <p>
+            Three square compositions with Wide entry. The 48 px thumbnails show
+            what survives in a compact player.
+          </p>
+        </div>
+        <div class="study-grid">
+          <figure class="study cover">
+            <div
+              class="cover-art"
+              role="img"
+              aria-label="Signal Tile square composition"
+            >
+              <svg class="square" aria-hidden="true" focusable="false">
+                <use href="#signal-tile"></use>
+              </svg>
+            </div>
+            <figcaption class="study-copy cover-caption">
+              <svg
+                class="thumbnail"
+                width="48"
+                height="48"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <use href="#signal-tile"></use>
+              </svg>
+              <div>
+                <h3>Signal Tile</h3>
+                <p>
+                  Cyan on slate. The mark stays central and clear; the thin ring
+                  can disappear at thumbnail size without changing the symbol.
+                </p>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="study cover">
+            <div
+              class="cover-art"
+              role="img"
+              aria-label="Briefing Label square composition"
+            >
+              <svg class="square" aria-hidden="true" focusable="false">
+                <use href="#briefing-label"></use>
+              </svg>
+            </div>
+            <figcaption class="study-copy cover-caption">
+              <svg
+                class="thumbnail"
+                width="48"
+                height="48"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <use href="#briefing-label"></use>
+              </svg>
+              <div>
+                <h3>Briefing Label</h3>
+                <p>
+                  Teal on pale signal blue with the full wordmark. Useful at
+                  full size; the lettering is too small in a compact player.
+                </p>
+              </div>
+            </figcaption>
+          </figure>
+          <figure class="study cover">
+            <div
+              class="cover-art"
+              role="img"
+              aria-label="Quiet Field square composition"
+            >
+              <svg class="square" aria-hidden="true" focusable="false">
+                <use href="#quiet-field"></use>
+              </svg>
+            </div>
+            <figcaption class="study-copy cover-caption">
+              <svg
+                class="thumbnail"
+                width="48"
+                height="48"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <use href="#quiet-field"></use>
+              </svg>
+              <div>
+                <h3>Quiet Field</h3>
+                <p>
+                  White on deep teal with oversized arc fragments. The
+                  silhouette reads well, but the extra arcs compete with it at
+                  small sizes.
+                </p>
+              </div>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="media-context">
+          <figure class="phone-figure">
+            <div class="phone" aria-hidden="true">
+              <div class="phone-clock">
+                <small>Tuesday 8 December</small><span>9:41</span>
+              </div>
+              <svg class="phone-cover" aria-hidden="true" focusable="false">
+                <use href="#signal-tile"></use>
+              </svg>
+              <div class="media-player">
+                <div class="media-info">
+                  <svg class="media-thumb" aria-hidden="true" focusable="false">
+                    <use href="#signal-tile"></use></svg
+                  ><span
+                    ><strong>Downlink briefing</strong
+                    ><small>Isabella</small></span
+                  >
+                </div>
+                <div class="scrubber"></div>
+                <div class="media-timing">
+                  <span>0:22</span><span>0:56</span>
+                </div>
+                <div class="media-actions">
+                  <svg viewBox="0 0 24 24" width="24" height="24">
+                    <path d="M5 10a8 8 0 1 1 2 8 M5 5v5h5" />
+                    <text x="13" y="15">15</text>
+                  </svg>
+                  <svg viewBox="0 0 24 24" width="24" height="24">
+                    <path fill="currentColor" d="M7 4v16l13-8z" />
+                  </svg>
+                  <svg viewBox="0 0 24 24" width="24" height="24">
+                    <path d="M19 10a8 8 0 1 0-2 8 M19 5v5h-5" />
+                    <text x="11" y="15">15</text>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <figcaption>
+              Illustrative iPhone Lock Screen · Signal Tile at expanded and
+              compact sizes
+            </figcaption>
+          </figure>
+          <div class="context-copy">
+            <h3>Let the mark carry the cover</h3>
+            <p>
+              Signal Tile leaves the briefing title and narrator to the system
+              player, where they remain readable even when the artwork shrinks.
+              The mock-up shows context only; it does not exercise Media Session
+              or predict the iOS layout.
+            </p>
+            <p>
+              Keep the mark centred inside a generous square safe area. Future
+              maskable artwork can use the same mark on a full-bleed field;
+              decorative framing can sit outside the protected centre.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="review-section"
+        id="mastheads"
+        aria-labelledby="mastheads-title"
+      >
+        <div class="section-heading">
+          <h2 id="mastheads-title">Application mastheads</h2>
+          <p>
+            Current interface next to the selected pairing. Only the identity
+            changes; the privacy label, system type and palette stay put.
+          </p>
+        </div>
+        <div class="app-previews" id="masthead-proofs">
+          <div class="app-theme">
+            <h3>Light theme</h3>
+            <div class="app-pair">
+              <figure class="proof">
+                <div class="app-fragment light">
+                  <div class="app-masthead">
+                    <span class="current-brand"
+                      ><span class="current-signal" aria-hidden="true"></span
+                      >Downlink</span
+                    ><span class="privacy-label">On-device audio</span>
+                  </div>
+                  <p class="app-intro">
+                    Your personal audio briefing<span>.</span>
+                  </p>
+                </div>
+                <figcaption>Current</figcaption>
+              </figure>
+              <figure class="proof">
+                <div class="app-fragment light">
+                  <div class="app-masthead">
+                    <span
+                      class="lockup"
+                      role="img"
+                      aria-label="Downlink, Wide entry with standard Vector"
+                      ><svg
+                        class="lockup-art"
+                        viewBox="0 0 173 28"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use
+                          class="mark"
+                          href="#relay-wide-in"
+                          width="28"
+                          height="28"
+                        ></use>
+                        <use href="#lockup-lettering"></use></svg></span
+                    ><span class="privacy-label">On-device audio</span>
+                  </div>
+                  <p class="app-intro">
+                    Your personal audio briefing<span>.</span>
+                  </p>
+                </div>
+                <figcaption>Selected pairing</figcaption>
+              </figure>
+            </div>
+          </div>
+          <div class="app-theme">
+            <h3>Dark theme</h3>
+            <div class="app-pair">
+              <figure class="proof">
+                <div class="app-fragment dark">
+                  <div class="app-masthead">
+                    <span class="current-brand"
+                      ><span class="current-signal" aria-hidden="true"></span
+                      >Downlink</span
+                    ><span class="privacy-label">On-device audio</span>
+                  </div>
+                  <p class="app-intro">
+                    Your personal audio briefing<span>.</span>
+                  </p>
+                </div>
+                <figcaption>Current</figcaption>
+              </figure>
+              <figure class="proof">
+                <div class="app-fragment dark">
+                  <div class="app-masthead">
+                    <span
+                      class="lockup"
+                      role="img"
+                      aria-label="Downlink, Wide entry with standard Vector"
+                      ><svg
+                        class="lockup-art"
+                        viewBox="0 0 173 28"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <use
+                          class="mark"
+                          href="#relay-wide-in"
+                          width="28"
+                          height="28"
+                        ></use>
+                        <use href="#lockup-lettering"></use></svg></span
+                    ><span class="privacy-label">On-device audio</span>
+                  </div>
+                  <p class="app-intro">
+                    Your personal audio briefing<span>.</span>
+                  </p>
+                </div>
+                <figcaption>Selected pairing</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="review-section assessment"
+        id="assessment"
+        aria-labelledby="assessment-title"
+      >
+        <div class="section-heading">
+          <h2 id="assessment-title">Design assessment</h2>
+          <p>
+            Visual findings from the concept board, not device acceptance
+            results.
+          </p>
+        </div>
+        <dl class="assessment-list">
+          <div>
+            <dt>Recognisability and distinctiveness</dt>
+            <dd>
+              Relay reads as a signal moving down without a tray or a generic
+              straight chevron. Horizon is approachable but more familiar.
+              Coupled is distinctive up close; the joint makes the arrow less
+              separable.
+            </dd>
+          </div>
+          <div>
+            <dt>Legibility and cohesion</dt>
+            <dd>
+              Orbit is the quietest original direction. Vector uses one
+              expressive terminal without disrupting the rhythm. Carrier's
+              signal detail and the Vector arrow variants are better used alone
+              than repeated alongside a mark.
+            </dd>
+          </div>
+          <div>
+            <dt>Small-size performance</dt>
+            <dd>
+              Relay retains daylight between the three arcs and its fork at 16
+              px. Coupled's join is the hardest to resolve. Vector's stronger
+              strokes suit the masthead; Carrier needs more room for its i.
+            </dd>
+          </div>
+          <div>
+            <dt>Light, dark and monochrome</dt>
+            <dd>
+              The marks and wordmarks keep their shape in a single ink. Use the
+              existing teal on light surfaces and cyan on dark ones; neither
+              direction nor identity relies on colour.
+            </dd>
+          </div>
+          <div>
+            <dt>Media artwork, favicons and PWA icons</dt>
+            <dd>
+              Use the mark without lettering for compact covers and favicons.
+              Signal Tile has the clearest thumbnail; keep its centre geometry
+              and use a full-bleed field for a future maskable export. Check the
+              actual platform crops and tiny raster rendering later.
+            </dd>
+          </div>
+          <div>
+            <dt>Fit with Downlink</dt>
+            <dd>
+              Relay and Vector add character at the masthead while the existing
+              app typography does the functional work. Standard Vector keeps the
+              lockup clear of a repeated arrow.
+            </dd>
+          </div>
+        </dl>
+        <p class="recommendation">
+          <strong>Selected direction: Wide entry + standard Vector.</strong>
+          Use Wide entry alone in compact artwork, and the arrow on the l only
+          when the wordmark stands alone. Signal Tile previews the selected
+          mark.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

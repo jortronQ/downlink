@@ -35,6 +35,10 @@ Open [http://localhost:5173/downlink/](http://localhost:5173/downlink/).
 
 Starting another generation replaces the current clip once the briefing passes validation. A briefing with dense text, such as a long run of numbers, can be too long to speak in one go even under 350 characters. If Downlink asks you to shorten it, your draft and any previous audio remain available. The selected playback speed carries over to new clips, but closing or reloading the page discards the clip and resets playback speed. For troubleshooting, expand **Diagnostic log** after selecting **Generate audio**.
 
+## Brand reference
+
+See the [brand reference](./BRAND.md) for the approved assets, usage, and local preview.
+
 ## Development and licence
 
 See the [development guide](./DEVELOPMENT.md) for the roadmap, progress, testing and deployment instructions.
