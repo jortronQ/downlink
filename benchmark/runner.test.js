@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fixtures, narrators } from './fixtures.js';
+import { defaultNarrator, narrators } from '../src/narrators.js';
+import { fixtures } from './fixtures.js';
 import { createBenchmarkRunner, exportReport, summarise } from './runner.js';
 
 const options = {
   fixture: fixtures[0],
-  narrator: narrators[0],
+  narrator: defaultNarrator,
   repetitions: 3,
   freshWorker: true,
 };
@@ -140,6 +141,16 @@ describe('benchmark results', () => {
 });
 
 describe('benchmark runner', () => {
+  it.each(narrators)('submits and exports using $label', async (narrator) => {
+    const { runner, workers } = harness();
+    const batch = await runner.run({ ...options, repetitions: 1, narrator });
+    expect(workers[0].postMessage).toHaveBeenCalledWith({
+      text: options.fixture.text,
+      voice: narrator.id,
+    });
+    expect(JSON.parse(exportReport(batch, {})).narrator).toEqual(narrator);
+  });
+
   it('runs sequentially through audio readiness, rejects a second batch and optionally reuses a worker', async () => {
     const { runner, steps, workers } = harness();
     const pending = runner.run(options);

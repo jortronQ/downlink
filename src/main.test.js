@@ -53,8 +53,7 @@ async function setup({ rejectArtwork = false } = {}) {
     reportValidity: vi.fn(),
   });
   const voice = Object.assign(get('#voice'), {
-    value: 'bf_isabella',
-    selectedOptions: [{ label: 'Isabella' }],
+    add: vi.fn(),
   });
   const generate = get('#generate');
   generate.textContent = 'Generate audio';
@@ -117,6 +116,15 @@ async function setup({ rejectArtwork = false } = {}) {
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('location', { href: 'http://localhost/downlink/' });
   vi.stubGlobal('Worker', Worker);
+  vi.stubGlobal(
+    'Option',
+    class {
+      constructor(text, value) {
+        this.text = text;
+        this.value = value;
+      }
+    },
+  );
   vi.spyOn(URL, 'createObjectURL')
     .mockReturnValueOnce('blob:first')
     .mockReturnValueOnce('blob:second')
@@ -173,7 +181,7 @@ it('associates the submitted snapshot with the clip despite edits during and aft
   app.complete();
   expect(app.document.activeElement).toBe(app.generate);
   expect(app.audio.getAttribute('src')).toBe('blob:first');
-  expect(app.mediaSession.metadata.artist).toBe('Isabella');
+  expect(app.mediaSession.metadata.artist).toBe('Isabella · British English');
   expect(app.transcript.hidden).toBe(false);
   expect(app.transcriptText.textContent).toBe('First briefing');
   expect(app.input.value).toBe('Edited during synthesis');
@@ -204,7 +212,6 @@ it('clears the old clip together, then shows only a successfully generated repla
   app.transcript.open = true;
   app.input.value = 'Second briefing';
   app.voice.value = 'af_heart';
-  app.voice.selectedOptions = [{ label: 'Heart' }];
   app.submit();
   expect(app.audio.getAttribute('src')).toBe('blob:first');
   app.reply('input-accepted', {
@@ -220,7 +227,7 @@ it('clears the old clip together, then shows only a successfully generated repla
   expect(app.audio.getAttribute('src')).toBe('blob:second');
   expect(app.transcript.hidden).toBe(false);
   expect(app.transcriptText.textContent).toBe('Second briefing');
-  expect(app.mediaSession.metadata.artist).toBe('Heart');
+  expect(app.mediaSession.metadata.artist).toBe('Heart · American English');
   expect(app.mediaSession.metadata.artwork).toEqual(artwork);
 
   app.input.value = 'Third briefing';
@@ -242,10 +249,50 @@ it('keeps the title, narrator and playback if MediaMetadata rejects artwork', as
 
   expect(app.mediaSession.metadata).toEqual({
     title: 'Downlink briefing',
-    artist: 'Isabella',
+    artist: 'Isabella · British English',
   });
   expect(app.audio.getAttribute('src')).toBe('blob:first');
   expect(app.play.disabled).toBe(false);
+});
+
+it('lists four narrators, defaults to Isabella and changes clip metadata only after generation', async () => {
+  const app = await setup();
+  expect(app.voice.value).toBe('bf_isabella');
+  expect(app.voice.add.mock.calls.map(([option]) => option.value)).toEqual([
+    'bf_isabella',
+    'af_heart',
+    'am_onyx',
+    'bm_daniel',
+  ]);
+
+  app.voice.value = 'am_onyx';
+  app.submit();
+  app.reply('worker-ready');
+  expect(app.postMessage).toHaveBeenLastCalledWith({
+    text: 'First briefing',
+    voice: 'am_onyx',
+  });
+  app.complete();
+  const firstUrl = app.audio.getAttribute('src');
+  expect(app.get('#clip-label').textContent).toBe('Onyx · American English');
+  expect(app.mediaSession.metadata.artist).toBe('Onyx · American English');
+
+  app.voice.value = 'bm_daniel';
+  app.voice.emit('change');
+  expect(app.audio.getAttribute('src')).toBe(firstUrl);
+  expect(app.get('#clip-label').textContent).toBe('Onyx · American English');
+  expect(app.mediaSession.metadata.artist).toBe('Onyx · American English');
+  expect(app.transcriptText.textContent).toBe('First briefing');
+
+  app.input.value = 'Daniel briefing';
+  app.submit();
+  expect(app.postMessage).toHaveBeenLastCalledWith({
+    text: 'Daniel briefing',
+    voice: 'bm_daniel',
+  });
+  app.complete();
+  expect(app.mediaSession.metadata.artist).toBe('Daniel · British English');
+  expect(app.transcriptText.textContent).toBe('Daniel briefing');
 });
 
 it.each([
@@ -340,7 +387,7 @@ it('updates the persistent alert on each rejection, keeps focus and audio, and a
   expect(app.input.getAttribute('aria-invalid')).toBe('true');
   expect(app.input.value).toBe('Number-heavy briefing');
   expect(app.audio.getAttribute('src')).toBe('blob:first');
-  expect(app.mediaSession.metadata.artist).toBe('Isabella');
+  expect(app.mediaSession.metadata.artist).toBe('Isabella · British English');
   expect(app.transcript.open).toBe(true);
   expect(app.transcriptText.textContent).toBe('First briefing');
   expect(app.revoke).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { PreTrainedTokenizer } from '@huggingface/transformers';
 import { KokoroTTS } from 'kokoro-js';
 import { expect, it, vi } from 'vitest';
 import { fixtures } from '../benchmark/fixtures.js';
+import { narrators } from './narrators.js';
 import { guardSpeechTokenizer, SpeechInputTooLong } from './speech-input.js';
 
 function fixtureFile(name) {
@@ -30,7 +31,17 @@ function createSpeechPipeline(config = tokenizerConfig) {
   return { model, encode, infer, onAccepted };
 }
 
-it.each(['af_heart', 'bf_isabella'])(
+it('lists the correct voices and locales in locked Kokoro.js', () => {
+  const { voices } = new KokoroTTS(null, null);
+  expect(narrators.map(({ id }) => [id, voices[id]?.language])).toEqual([
+    ['bf_isabella', 'en-gb'],
+    ['af_heart', 'en-us'],
+    ['am_onyx', 'en-us'],
+    ['bm_daniel', 'en-gb'],
+  ]);
+});
+
+it.each(narrators.map(({ id }) => id))(
   'uses real preprocessing and rejects the 531-token public fixture before inference for %s',
   async (voice) => {
     const { model, encode, infer, onAccepted } = createSpeechPipeline();
@@ -47,7 +58,7 @@ it.each(['af_heart', 'bf_isabella'])(
   },
 );
 
-it.each(['af_heart', 'bf_isabella'])(
+it.each(narrators.map(({ id }) => id))(
   'passes the exact tensor at and below the boundary and rejects one token over for %s',
   async (voice) => {
     const { model, encode, infer, onAccepted } = createSpeechPipeline();
@@ -74,8 +85,8 @@ it.each(['af_heart', 'bf_isabella'])(
 it('retains numeric expansion and distinct narrator-specific phonemisation', async () => {
   const { model, encode, onAccepted } = createSpeechPipeline();
   const text = withEnding('Stop.');
-  await model.generate(text, { voice: 'af_heart' });
-  await model.generate(text, { voice: 'bf_isabella' });
+  await model.generate(text, { voice: 'am_onyx' });
+  await model.generate(text, { voice: 'bm_daniel' });
   expect(onAccepted.mock.calls).toEqual([
     [{ tokenCount: 510, tokenLimit: 512 }],
     [{ tokenCount: 509, tokenLimit: 512 }],

@@ -126,6 +126,8 @@ The [fixture definitions](./benchmark/fixtures.js) are the source of truth. Coun
 
 ### Owner screening: Chrome on iPhone first
 
+The [four-narrator q8 WASM baseline](./benchmark-results/README.md#four-narrator-baseline-supplement--11-december-2026) is complete for the near-limit fixture. The Heart batch remains the primary historical reference. Onyx and Daniel were measured on a newer development worker than Heart and Isabella; both sets of exports report `0.1.2`, so use the recorded harness and worker asset hashes to distinguish the builds. No additional standalone owner WASM benchmarking is required before [#4](https://github.com/jortronQ/downlink/issues/4).
+
 1. Record the iPhone model, iOS and Chrome versions in the **Device** field. Keep the phone in the foreground, note charging and Low Power Mode, and don't run another synthesis tab or capability probe during timing. Check the short fixture once on the unchanged production build; play it and confirm the ending.
 2. Start with **short / Isabella / three repetitions**. If this is a clean test origin, label it **Cold assets, online**: only the first run can be cold, and only if the assets were not already cached. Cold testing is optional and may download the q8 weights once. Use a separate clean test origin or deliberately clear data for the test origin yourself only if needed; the harness never deletes browser data. If already warm, label it **Warm caches, online**.
 3. On the same origin, leave **Start with a fresh worker** selected and rerun the same fixture. This tests a new worker with warm caches, then live-worker repeats. Next screen **near-limit / Heart** and **number-heavy / Isabella**, three repeats each. Uncheck **Start with a fresh worker** when you intend to reuse the model; test and note first voice use separately. Listen manually after each batch; the latest WAV is retained. Run a single repetition when checking a specific clip's ending or intelligibility.
@@ -140,6 +142,7 @@ The [fixture definitions](./benchmark/fixtures.js) are the source of truth. Coun
 - After the [input validation fix (#19)](https://github.com/jortronQ/downlink/issues/19), the original number-heavy fixture is a rejection regression case, not a timed synthesis comparison. The export records `inputTokens` and labels a rejection `input-validation` / `input-too-long`, with no generation time or RTF. Keep the original v0.1.2 evidence unchanged.
 - JSON includes the requested settings, worker evidence, build asset names, dependency versions and browser hints. The fixed production worker configuration and its model-ready/reuse messages provide backend evidence, not operator-level placement. Export contains public fixtures and entered notes, not the WAV or unrelated briefing text; nothing is uploaded by the harness.
 - Keep detailed profiling, GPU tracing and diagnostic experiments separate from comparison batches. Measure sustained runs in comparable power and foreground conditions; variance or a worker exit is not proof of thermal throttling or memory exhaustion.
+- For experimental comparisons, pair candidates with same-session q8 WASM controls using the same fixture, narrator and cache state. All four historical near-limit batches slowed by about 14–17% from run 1 to run 3; thermal throttling is plausible, not confirmed. Alternate batch order, allow cooldowns, keep power conditions consistent and validate promising candidates with all four narrators.
 
 ## Deploy to GitHub Pages
 
@@ -149,7 +152,22 @@ The [fixture definitions](./benchmark/fixtures.js) are the source of truth. Coun
 
 ## Speech implementation
 
-The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). It uses the newer [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) for both voices, with single-threaded WASM instead of depending on the reference Space's custom isolation headers.
+The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). All narrators share the [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and single-threaded WASM worker without requiring cross-origin isolation.
+
+### Narrator verification (v0.1.3)
+
+The [narrator list](./src/narrators.js) is shared by the app, worker and benchmark. Isabella is the default; Heart, Onyx and Daniel are also available. Narrator data is requested only when that voice is used for synthesis. The original v0.1.2 benchmark evidence is unchanged; use all four narrators when validating new candidates for [#4](https://github.com/jortronQ/downlink/issues/4).
+
+**Local production-build check (Electron 43.8.13 / Chromium 150.0.7871.250, arm64 macOS 26.6.2):** All four narrators generated audio. Onyx and Daniel played, appeared in Media Session metadata and populated their Cache Storage entries on first use. Both generated again under emulated offline conditions on first use in a fresh worker whose model had already been warmed. This does not establish offline page startup or iPhone listening quality.
+
+**Owner-verified in Chrome on iPhone 13 ([#17](https://github.com/jortronQ/downlink/issues/17)):** Narrator switching, Media Session metadata, model reuse, cached offline generation, token-budget rejection, VoiceOver announcements and retry after editing all passed. Subjective listening quality was **good** for Isabella and Heart and **acceptable** for Onyx and Daniel. All four narrators are retained, with Isabella as the default.
+
+Regression run sheet for **Chrome on iPhone**:
+
+1. Open the production build online and confirm Isabella is selected. Generate and listen to the short fixture with all four narrators on the same page. Check intelligibility, the final words, and the narrator label. Where supported, check the narrator in Media Session controls.
+2. Change the selection before generating again. The existing clip, transcript and narrator metadata should still describe the old generation. Generate with the new selection and confirm that all three update together. Check the **Diagnostic log** for model reuse, first-use narrator cache entries and live narrator reuse when switching back. Cache presence is not proof of delivery.
+3. Once each narrator has generated online, stay on the page, enable Airplane Mode and turn Wi-Fi off. Generate again with each narrator to verify live-worker offline use. To check persistent narrator caching separately, reconnect, reload the same origin and generate with Isabella only. Disconnect again, then select Onyx and Daniel for their first use in this worker. Record whether both generate from their cached voice data. A failure before worker-ready does not establish a narrator cache miss.
+4. With each new narrator, submit the number-heavy fixture. Expect rejection with the previous clip preserved; then replace the final sentence with “We end.” and confirm the retry plays to the end. Check that the benchmark preview offers all four narrators. Record the device and browser versions and report any failures in #17.
 
 ### Speech input validation
 
@@ -166,7 +184,7 @@ Expand **Diagnostic log** after selecting **Generate audio**. The log separates 
 | Asset                                                          | Source on a cold load                                                                          | What may be reused                                                                                                                                                                                   |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | q8 model weights, model config, tokeniser and tokeniser config | Hugging Face model repository (and its asset redirects)                                        | Transformers.js 3.8.1 checks the origin's `transformers-cache` Cache Storage before fetching; browser HTTP caching may also apply. An initialised model and tokeniser are reused in the live worker. |
-| Isabella and Heart voice data                                  | Separate public Hugging Face voice files, fetched on first use of each voice                   | Kokoro.js 1.2.1 keeps loaded voices in worker memory and checks the separate `kokoro-voices` Cache Storage before fetching.                                                                          |
+| Narrator voice data                                            | Separate public Hugging Face voice files, fetched on first use of each voice                   | Kokoro.js 1.2.1 keeps loaded voices in worker memory and checks the separate `kokoro-voices` Cache Storage before fetching.                                                                          |
 | App and speech worker scripts                                  | Same-origin Pages assets, including the worker bundle with bundled dependencies and phonemiser | Browser HTTP cache only. They are not stored in either model cache.                                                                                                                                  |
 | ONNX Runtime ES module and WASM binary                         | Two separate same-origin Pages assets, from the locked Transformers.js release                 | Browser HTTP cache and the initialised runtime in the live worker, not the model Cache Storage.                                                                                                      |
 
@@ -226,6 +244,16 @@ Media Session integration is optional at runtime. In-page metadata and backgroun
 With the page open and the artwork warmed, emulated offline playback still worked. Normal artwork requests failed offline because Vite preview's `no-cache` response requires revalidation. Explicitly requesting cached responses recovered all three sizes, while uncached URLs failed. This confirms cached bytes were present, not that a system player will reuse them. Downlink does not install a service worker or guarantee offline artwork.
 
 **Owner verification · Chrome on iPhone:** The owner completed branding verification. During VoiceOver testing, VoiceOver Recognition caused the apparent duplicate “Downlink” announcement and interpreted the symbol as a star. With Recognition disabled, VoiceOver announced the accessible name correctly. No markup change was required. The iPhone model and the iOS and Chrome versions were not supplied with this result.
+
+#### Integrated owner verification — 12 December 2026
+
+**Chrome on iPhone · production preview of the resolved [PR #20](https://github.com/jortronQ/downlink/pull/20) build, integrating milestone revision `c6f0bb9`.** All checks passed; no integration regressions were found. Device and browser versions were not confirmed for this run.
+
+- The production preview opened in the expected initial state, with Isabella selected. Branding rendered correctly in light and dark modes and in portrait and landscape.
+- Heart, Isabella, Onyx and Daniel each generated complete, intelligible audio. In-app playback, seeking, skipping and speed changes worked. Playback, Signal Tile and narrator metadata appeared correctly on the Lock Screen and in Control Centre.
+- Changing narrator selection preserved the existing clip, narrator metadata and transcript. Replacing the clip updated all three together. Over-budget input was rejected on repeated attempts without losing the previous audio, and a shortened retry succeeded.
+- VoiceOver checks passed for branding, navigation, character count, narrator selection, validation announcements, recovery and playback controls.
+- With the app open and the warmed worker still running, all four narrators generated and played offline. Signal Tile was available before and after replacing audio, and narrator metadata and transcripts updated correctly. Online generation resumed upon reconnecting without a reload. Fresh offline application startup was not tested.
 
 For further device checks, including Safari, use the production build and record each browser separately. Play a briefing, inspect both the Lock Screen and Control Centre, replace the clip with the other narrator, and confirm the title and narrator update while the cover stays the same. With the app still open, disconnect after displaying the artwork and check whether those surfaces retain it and playback still works. Record the browser and iOS versions and any artwork differences in [#7](https://github.com/jortronQ/downlink/issues/7) and [#18](https://github.com/jortronQ/downlink/issues/18).
 

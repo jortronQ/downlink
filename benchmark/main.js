@@ -1,8 +1,9 @@
 import './styles.css';
 import speechWorkerUrl from '../src/speech-worker.js?worker&url';
+import { defaultNarrator, findNarrator, narrators } from '../src/narrators.js';
 import { resourceDelivery } from '../src/resource-timing.js';
 import { probeContext } from './capabilities.js';
-import { fixtures, narrators } from './fixtures.js';
+import { fixtures } from './fixtures.js';
 import { createBenchmarkRunner, exportReport } from './runner.js';
 
 const form = document.querySelector('#benchmark');
@@ -35,6 +36,7 @@ for (const fixture of fixtures) {
 for (const narrator of narrators) {
   narratorSelect.add(new Option(narrator.label, narrator.id));
 }
+narratorSelect.value = defaultNarrator.id;
 
 function selectedFixture() {
   return fixtures.find(({ id }) => id === fixtureSelect.value);
@@ -145,7 +147,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const result = await runner.run({
       fixture: selectedFixture(),
-      narrator: narrators.find(({ id }) => id === narratorSelect.value),
+      narrator: findNarrator(narratorSelect.value),
       repetitions: requestedRuns,
       freshWorker: freshWorker.checked,
       onRun(run) {
