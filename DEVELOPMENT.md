@@ -237,6 +237,26 @@ Use the production artefact under `/downlink/` on a static host (the local Vite 
 
 Media Session integration is optional at runtime. In-page metadata and background playback do not verify the iPhone Lock Screen or Control Centre controls. Track those checks in the [playback verification issue](https://github.com/jortronQ/downlink/issues/7). The app does not save playback speed or audio across reloads.
 
+### Media Session artwork
+
+**Local production build · Chromium 150.0.7871.250 in Electron 43.8.13 · macOS 26.6.2:** Both Isabella and Heart generated and played a short briefing. Replacing the clip changed the narrator in Media Session and retained the same three same-origin Signal Tile PNG URLs under `/downlink/`. All sizes decoded online. A playback decode error cleared the clip and its metadata.
+
+With the page open and the artwork warmed, emulated offline playback still worked. Normal artwork requests failed offline because Vite preview's `no-cache` response requires revalidation. Explicitly requesting cached responses recovered all three sizes, while uncached URLs failed. This confirms cached bytes were present, not that a system player will reuse them. Downlink does not install a service worker or guarantee offline artwork.
+
+**Owner verification · Chrome on iPhone:** The owner completed branding verification. During VoiceOver testing, VoiceOver Recognition caused the apparent duplicate “Downlink” announcement and interpreted the symbol as a star. With Recognition disabled, VoiceOver announced the accessible name correctly. No markup change was required. The iPhone model and the iOS and Chrome versions were not supplied with this result.
+
+#### Integrated owner verification — 12 December 2026
+
+**Chrome on iPhone · production preview of the resolved [PR #20](https://github.com/jortronQ/downlink/pull/20) build, integrating milestone revision `c6f0bb9`.** All checks passed; no integration regressions were found. Device and browser versions were not confirmed for this run.
+
+- The production preview opened in the expected initial state, with Isabella selected. Branding rendered correctly in light and dark modes and in portrait and landscape.
+- Heart, Isabella, Onyx and Daniel each generated complete, intelligible audio. In-app playback, seeking, skipping and speed changes worked. Playback, Signal Tile and narrator metadata appeared correctly on the Lock Screen and in Control Centre.
+- Changing narrator selection preserved the existing clip, narrator metadata and transcript. Replacing the clip updated all three together. Over-budget input was rejected on repeated attempts without losing the previous audio, and a shortened retry succeeded.
+- VoiceOver checks passed for branding, navigation, character count, narrator selection, validation announcements, recovery and playback controls.
+- With the app open and the warmed worker still running, all four narrators generated and played offline. Signal Tile was available before and after replacing audio, and narrator metadata and transcripts updated correctly. Online generation resumed upon reconnecting without a reload. Fresh offline application startup was not tested.
+
+For further device checks, including Safari, use the production build and record each browser separately. Play a briefing, inspect both the Lock Screen and Control Centre, replace the clip with the other narrator, and confirm the title and narrator update while the cover stays the same. With the app still open, disconnect after displaying the artwork and check whether those surfaces retain it and playback still works. Record the browser and iOS versions and any artwork differences in [#7](https://github.com/jortronQ/downlink/issues/7) and [#18](https://github.com/jortronQ/downlink/issues/18).
+
 ## v0.1.2 accessibility refinements
 
 These refinements were developed under the internal label `v0.1.2.1` and shipped in the `v0.1.2` prerelease, not as a separate release.
