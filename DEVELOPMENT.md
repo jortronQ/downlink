@@ -47,6 +47,8 @@ The roadmap describes release goals. Track actionable work in [GitHub Issues](ht
 
 ## Issue and release workflow
 
+For work shared by ChatGPT, Codex and the owner, see the [collaboration pilot](./COLLABORATION.md).
+
 1. Check for an existing issue before opening one. Record the objective, scope, requirements, acceptance criteria and dependencies, and assign the appropriate labels and release milestone. Keep the detailed backlog in GitHub, not in this guide.
 2. Link pull requests to the issues they address and use `Closes #N` only when the issue is fully resolved. Record manual results on the relevant issue, including the build, browser, OS and assistive technology versions where applicable. Prioritise Chrome on iPhone, then Safari on iPhone, then desktop Chrome, Safari and Firefox. Only count iPhone checks as complete once the owner verifies them.
 3. Before a release, review the milestone, the automated checks, the production-build checks and the required manual evidence. Distinguish release-blocking defects from broader verification: keep non-blocking gaps visible and carry them forward as needed without holding up development of later milestones.
