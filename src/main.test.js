@@ -4,6 +4,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('./speech-worker.js?worker&url', () => ({
   default: '/downlink/speech-worker.js',
 }));
+vi.mock('./speech-webgpu-worker.js?worker&url', () => ({
+  default: '/downlink/speech-webgpu-worker.js',
+}));
 
 class Element extends EventTarget {
   textContent = '';
@@ -38,11 +41,18 @@ class Element extends EventTarget {
   }
 }
 
-async function setup({ rejectArtwork = false } = {}) {
+async function setup({
+  rejectArtwork = false,
+  desktop = false,
+  cached = true,
+  online = true,
+  stored = new Map(),
+} = {}) {
   vi.resetModules();
   const elements = new Map();
   function get(id) {
-    if (!elements.has(id)) elements.set(id, new Element());
+    if (!elements.has(id))
+      elements.set(id, Object.assign(new Element(), { id: id.slice(1) }));
     return elements.get(id);
   }
   const document = { querySelector: get, createElement: () => new Element() };
@@ -59,6 +69,14 @@ async function setup({ rejectArtwork = false } = {}) {
   generate.textContent = 'Generate audio';
   input.focus = () => (document.activeElement = input);
   generate.focus = () => (document.activeElement = generate);
+  get('#accelerated-option').disabled = true;
+
+  const consent = get('#acceleration-consent');
+  consent.showModal = vi.fn();
+  consent.close = (value) => {
+    consent.returnValue = value;
+    consent.emit('close');
+  };
   const audio = Object.assign(get('#audio'), {
     paused: true,
     error: null,
@@ -90,18 +108,50 @@ async function setup({ rejectArtwork = false } = {}) {
       [transcript, transcriptSummary, transcriptText].includes(element),
   });
   const postMessage = vi.fn();
+  const workers = [];
   let worker;
   class Worker extends EventTarget {
-    constructor() {
+    constructor(url) {
       super();
       worker = this;
+      this.url = url;
+      workers.push(this);
     }
     postMessage = postMessage;
     terminate = vi.fn();
   }
   const mediaSession = { metadata: null };
   vi.stubGlobal('document', document);
-  vi.stubGlobal('navigator', { mediaSession });
+  const limits = {
+    maxBufferSize: 4294967292,
+    maxStorageBufferBindingSize: 4294967292,
+  };
+  vi.stubGlobal('navigator', {
+    mediaSession,
+    onLine: online,
+    ...(desktop && {
+      userAgentData: { platform: 'macOS', mobile: false },
+      maxTouchPoints: 0,
+      gpu: {
+        requestAdapter: async () => ({
+          info: {
+            vendor: 'apple',
+            architecture: 'metal-3',
+            isFallbackAdapter: false,
+          },
+          limits,
+        }),
+      },
+      locks: { request: async (_name, _options, action) => action({}) },
+    }),
+  });
+  vi.stubGlobal('isSecureContext', desktop);
+  vi.stubGlobal('caches', { match: async () => (cached ? {} : undefined) });
+  vi.stubGlobal('localStorage', {
+    getItem: (key) => stored.get(key) ?? null,
+    setItem: (key, value) => stored.set(key, value),
+    removeItem: (key) => stored.delete(key),
+  });
   vi.stubGlobal(
     'MediaMetadata',
     class {
@@ -131,9 +181,10 @@ async function setup({ rejectArtwork = false } = {}) {
     .mockReturnValue('blob:next');
   const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
   await import('./main.js');
+  await Promise.resolve();
 
-  function reply(type, fields) {
-    worker.dispatchEvent(
+  function reply(type, fields, target = worker) {
+    target.dispatchEvent(
       new MessageEvent('message', { data: { type, ...fields } }),
     );
   }
@@ -152,11 +203,17 @@ async function setup({ rejectArtwork = false } = {}) {
     transcriptText,
     mediaSession,
     postMessage,
+    workers,
+    consent,
     revoke,
     submit: () => get('#briefing-form').emit('submit'),
     reply,
     complete: () =>
-      reply('complete', { wav: new Uint8Array(), elapsed: 0.1, seconds: 0.42 }),
+      reply('complete', {
+        wav: new Uint8Array(48),
+        elapsed: 0.1,
+        seconds: 0.42,
+      }),
   };
 }
 
@@ -190,7 +247,7 @@ it('associates the submitted snapshot with the clip despite edits during and aft
   expect(app.transcriptText.textContent).toBe('First briefing');
 });
 
-it('clears the old clip together, then shows only a successfully generated replacement', async () => {
+it('preserves the old clip until a successfully generated replacement is ready', async () => {
   const app = await setup();
   app.submit();
   app.reply('worker-ready');
@@ -217,13 +274,14 @@ it('clears the old clip together, then shows only a successfully generated repla
   app.reply('input-accepted', {
     inputTokens: { tokenCount: 12, tokenLimit: 512 },
   });
-  expect(app.revoke).toHaveBeenCalledWith('blob:first');
-  expect(app.audio.getAttribute('src')).toBeNull();
-  expect(app.transcript.hidden).toBe(true);
-  expect(app.transcript.open).toBe(false);
-  expect(app.transcriptText.textContent).toBe('');
-  expect(app.mediaSession.metadata).toBeNull();
+  expect(app.revoke).not.toHaveBeenCalled();
+  expect(app.audio.getAttribute('src')).toBe('blob:first');
+  expect(app.transcript.open).toBe(true);
+  expect(app.transcriptText.textContent).toBe('First briefing');
+  expect(app.mediaSession.metadata.artist).toBe('Isabella · British English');
+  expect(app.mediaSession.metadata.artwork).toEqual(artwork);
   app.complete();
+  expect(app.revoke).toHaveBeenCalledWith('blob:first');
   expect(app.audio.getAttribute('src')).toBe('blob:second');
   expect(app.transcript.hidden).toBe(false);
   expect(app.transcriptText.textContent).toBe('Second briefing');
@@ -233,11 +291,12 @@ it('clears the old clip together, then shows only a successfully generated repla
   app.input.value = 'Third briefing';
   app.submit();
   app.reply('failed', { stage: 'generation' });
-  expect(app.revoke).toHaveBeenCalledWith('blob:second');
-  expect(app.audio.getAttribute('src')).toBeNull();
-  expect(app.transcript.hidden).toBe(true);
-  expect(app.transcriptText.textContent).toBe('');
-  expect(app.mediaSession.metadata).toBeNull();
+  expect(app.revoke).not.toHaveBeenCalledWith('blob:second');
+  expect(app.audio.getAttribute('src')).toBe('blob:second');
+  expect(app.transcript.hidden).toBe(false);
+  expect(app.transcriptText.textContent).toBe('Second briefing');
+  expect(app.mediaSession.metadata.artist).toBe('Heart · American English');
+  expect(app.mediaSession.metadata.artwork).toEqual(artwork);
   expect(app.get('#status').textContent).toBe('No new audio generated');
 });
 
@@ -423,4 +482,164 @@ it('does not move focus or mark a newer draft invalid when an earlier submission
   expect(app.document.activeElement).toBe(app.input);
   expect(app.input.getAttribute('aria-invalid')).toBeNull();
   expect(app.get('#input-error').textContent).toContain('Shorten the text');
+});
+
+async function selectAcceleration(app) {
+  await vi.waitFor(() =>
+    expect(app.get('#accelerated-option').disabled).toBe(false),
+  );
+  const select = app.get('#inference-preference');
+  select.value = 'accelerated';
+  select.emit('change');
+}
+
+it('requires explicit consent before downloading and supports decline and cancellation', async () => {
+  const app = await setup({ desktop: true, cached: false });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.consent.showModal).toHaveBeenCalledTimes(1),
+  );
+  expect(app.workers).toHaveLength(0);
+  app.get('#acceleration-cancel').emit('click');
+  await vi.waitFor(() =>
+    expect(app.generate.getAttribute('aria-disabled')).toBeNull(),
+  );
+  expect(app.document.activeElement).toBe(app.generate);
+  expect(app.workers).toHaveLength(0);
+
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.consent.showModal).toHaveBeenCalledTimes(2),
+  );
+  app.get('#acceleration-decline').emit('click');
+  await vi.waitFor(() =>
+    expect(app.workers[0]?.url).toBe('/downlink/speech-worker.js'),
+  );
+  app.reply('worker-ready');
+  app.complete();
+
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.consent.showModal).toHaveBeenCalledTimes(3),
+  );
+  app.get('#acceleration-download').emit('click');
+  await vi.waitFor(() =>
+    expect(app.workers[1]?.url).toBe('/downlink/speech-webgpu-worker.js'),
+  );
+  expect(app.workers[0].terminate).toHaveBeenCalledOnce();
+  app.reply('worker-ready');
+  app.complete();
+});
+
+it.each(['model-initialisation', 'device-lost', 'generation'])(
+  'terminates acceleration before one fallback after %s, ignoring stale output',
+  async (stage) => {
+    const app = await setup({ desktop: true });
+    app.submit();
+    app.reply('worker-ready');
+    app.complete();
+    await selectAcceleration(app);
+    app.input.value = 'Captured replacement';
+    app.submit();
+    await vi.waitFor(() => expect(app.workers[1]?.url).toContain('cached=1'));
+    const gpu = app.workers[1];
+    app.reply('worker-ready');
+    app.reply('input-accepted', {
+      inputTokens: { tokenCount: 20, tokenLimit: 512 },
+    });
+    app.reply('failed', { stage });
+    expect(app.workers).toHaveLength(2);
+    expect(app.postMessage).toHaveBeenLastCalledWith({ type: 'dispose' });
+    app.reply('complete', { wav: new Uint8Array(48), seconds: 1 }, gpu);
+    expect(app.audio.getAttribute('src')).toBe('blob:first');
+    app.reply('disposed', {}, gpu);
+    await vi.waitFor(() =>
+      expect(app.workers[2]?.url).toBe('/downlink/speech-worker.js'),
+    );
+    expect(gpu.terminate).toHaveBeenCalledOnce();
+    app.input.value = 'Edited while falling back';
+    app.reply('worker-ready');
+    expect(app.postMessage).toHaveBeenLastCalledWith({
+      text: 'Captured replacement',
+      voice: 'bf_isabella',
+    });
+    app.reply('failed', { stage: 'generation' });
+    expect(app.workers).toHaveLength(3);
+    expect(app.audio.getAttribute('src')).toBe('blob:first');
+    expect(app.transcriptText.textContent).toBe('First briefing');
+    expect(app.mediaSession.metadata.artist).toBe('Isabella · British English');
+  },
+);
+
+it('does not fall back on accelerated token rejection or cancellation', async () => {
+  const app = await setup({ desktop: true });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() => expect(app.workers).toHaveLength(1));
+  app.reply('worker-ready');
+  app.reply('model-ready');
+  app.reply('input-rejected', {
+    inputTokens: { tokenCount: 531, tokenLimit: 512 },
+  });
+  expect(app.get('#input-error').textContent).toContain('Shorten the text');
+  expect(app.workers).toHaveLength(1);
+  app.submit();
+  await vi.waitFor(() => expect(app.postMessage).toHaveBeenCalledTimes(2));
+  app.get('#cancel-generation').emit('click');
+  app.reply('disposed');
+  await vi.waitFor(() =>
+    expect(app.generate.getAttribute('aria-disabled')).toBeNull(),
+  );
+  expect(app.workers).toHaveLength(1);
+  expect(app.get('#status').textContent).toBe('Generation cancelled');
+});
+
+it('tries Compatibility once when accelerated assets are missing offline', async () => {
+  const app = await setup({ desktop: true, cached: false, online: false });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.workers[0]?.url).toBe('/downlink/speech-worker.js'),
+  );
+  expect(app.consent.showModal).not.toHaveBeenCalled();
+  app.reply('worker-ready');
+  app.reply('failed', { stage: 'model-assets' });
+  expect(app.get('#error').textContent).toContain(
+    'Compatibility could not finish offline',
+  );
+  expect(app.workers).toHaveLength(1);
+});
+
+it('selects Compatibility without replay on a reload with an unresolved marker', async () => {
+  const stored = new Map([
+    ['downlink-inference-preference-v1', 'accelerated'],
+    ['downlink-acceleration-attempt-v1', '{"version":1,"id":"old"}'],
+  ]);
+  const app = await setup({ desktop: true, stored });
+  expect(app.get('#inference-preference').value).toBe('compatibility');
+  expect(app.get('#inference-notice').textContent).toContain(
+    'Nothing was resumed',
+  );
+  expect(app.workers).toHaveLength(0);
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() => expect(app.workers).toHaveLength(1));
+  expect(stored.get('downlink-acceleration-attempt-v1')).not.toContain('"old"');
+  app.reply('worker-ready');
+  app.complete();
+  expect(stored.has('downlink-acceleration-attempt-v1')).toBe(false);
+});
+
+it('keeps the interruption marker when the page leaves during acceleration', async () => {
+  const stored = new Map();
+  const app = await setup({ desktop: true, stored });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() => expect(app.workers).toHaveLength(1));
+  const marker = stored.get('downlink-acceleration-attempt-v1');
+  expect(marker).toBeTruthy();
+  globalThis.window.dispatchEvent(new Event('pagehide'));
+  expect(app.workers[0].terminate).toHaveBeenCalledOnce();
+  expect(stored.get('downlink-acceleration-attempt-v1')).toBe(marker);
 });

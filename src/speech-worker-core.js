@@ -5,8 +5,8 @@ import wasmModule from '../node_modules/@huggingface/transformers/dist/ort-wasm-
 import wasmBinary from '../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url&no-inline';
 import { resourceDelivery, secondsLabel } from './resource-timing.js';
 import { guardSpeechTokenizer, SpeechInputTooLong } from './speech-input.js';
+import { speechModel as modelId } from './speech-config.js';
 
-const modelId = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 const productionModel = {
   revision: 'main',
   weights: 'onnx/model_quantized.onnx',
@@ -158,9 +158,9 @@ async function prepareModel(runtimeUrls, settings) {
   await reportModelCache(modelFiles, urls, 'after preparation');
 
   if (!model) {
-    reportFailure(
-      allRead === undefined ? 'model-assets' : 'model-initialisation',
-    );
+    const stage =
+      allRead === undefined ? 'model-assets' : 'model-initialisation';
+    reportFailure(settings.preparationFailure?.(stage) ?? stage);
     return;
   }
   self.postMessage({ type: 'model-ready', ...settings.provider });
@@ -281,8 +281,21 @@ function startWorker(settings) {
   env.backends.onnx.wasm.numThreads = 1;
   env.backends.onnx.wasm.wasmPaths = runtimeUrls;
 
+  if (settings.dispose) {
+    self.addEventListener('message', async ({ data }) => {
+      if (data?.type !== 'dispose') return;
+      try {
+        await settings.dispose();
+      } catch {
+        // The page terminates the worker even when explicit release fails.
+      } finally {
+        self.postMessage({ type: 'disposed' });
+      }
+    });
+  }
   self.addEventListener('message', (event) =>
-    settings.checkpoint && event.data?.type === 'checkpoint-ack'
+    (settings.dispose && event.data?.type === 'dispose') ||
+    (settings.checkpoint && event.data?.type === 'checkpoint-ack')
       ? undefined
       : generate(event, runtimeUrls, settings).catch(() =>
           reportFailure('worker-request'),

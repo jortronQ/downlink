@@ -26,6 +26,7 @@ export default defineConfig([
   {
     files: [
       'src/speech-worker-core.js',
+      'src/speech-webgpu-worker.js',
       'benchmark/inference-worker.js',
       'benchmark/probe-worker.js',
     ],

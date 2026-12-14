@@ -12,15 +12,17 @@
 
 Historical owner exports and desktop measurements remain distinct. Do not compare across narrators, sessions or different builds as if paired. Cache reads are not necessarily network downloads; generation includes more than inference. An interrupted checkpoint is not a diagnosis of process termination or insufficient memory.
 
-## Proposed future issue — Investigate lower-memory mobile inference acceleration
+## Future issue — Investigate lower-memory mobile inference acceleration
 
-**Draft only; do not create without approval.** Determine whether a candidate can initialise reliably and improve paired q8 WASM performance on a declared mobile browser/device matrix, without giving up voice quality, offline use or privacy.
+Tracked in [#21](https://github.com/jortronQ/downlink/issues/21); investigation not started. Determine whether a candidate can initialise reliably and improve paired q8 WASM performance on a declared mobile browser/device matrix, without giving up voice quality, offline use or privacy.
 
 - First screen a newer iPhone with the existing untraced, preparation-only flow and a stable cache origin. Use explicit test approval and stop if model readiness fails; do not repeat the iPhone 13 attempt without a substantively different preparation path.
 - Compare startup memory evidence, stage checkpoints and device logs where available. Evaluate lower-copy asset loading, separate model weights or other lower-memory preparation paths. Consider a separately approved dependency upgrade only with an identified runtime fix or a measurable compatibility/resource benefit; keep the JS/WASM runtime pair matched. Treat desktop memory as a proxy, not an iOS prediction.
 - Require actual model execution, intelligible complete clips, sustained matched RTF and startup comparisons, cache/offline recovery, all four voices and q8 fallback. Record failures and device-specific limits without generalising an individual result. Keep mobile Auto on q8 WASM unless production validation and owner approval support a change.
 
-## Proposed #5 production design — for review, not implemented
+## #5 design proposal — historical
+
+See the [implemented opt-in design and owner verification procedure](../DEVELOPMENT.md#experimental-desktop-inference-5). Automatic selection remains unimplemented.
 
 1. **Default and preferences.** Ship q8 WASM as the current default. Consider an opt-in **WebGPU (desktop)** preference only after the validation below. Offer **WASM** as a predictable choice. An eventual **Auto** mode should fail closed: pick WebGPU only for an independently validated desktop browser/OS class with a supported worker adapter, available assets or consent to fetch them, and no active recovery block. API presence alone is insufficient. Keep Auto on q8 WASM on iOS and on ambiguous or unsupported platforms; do not infer desktop GPU suitability from a desktop-looking user agent. Changing default behaviour requires the owner's explicit approval.
 2. **Acquisition and caching.** Lazy-load the selected model after a user generation request, not at startup or probe time. Before the first uncached GPU acquisition, disclose approximately **326 MB** of fp32 weights versus **92 MB** for q8, plus any runtime files; allow cancellation or WASM instead. Keep model/runtime identity pinned and validate cache keys by revision, precision and runtime version. Reuse compatible narrator assets across backends; report cache presence separately from availability or a successful read. Keep all synthesis local.

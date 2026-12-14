@@ -455,6 +455,23 @@ audio {
   margin-top: 1rem;
   border-bottom: 1px solid var(--line);
 }
+#inference-notice:not(:empty) {
+  margin-top: 1rem;
+}
+#acceleration-consent {
+  max-width: min(28rem, calc(100% - 2rem));
+  border: 1px solid var(--control-line);
+  border-radius: 0.75rem;
+  background: var(--input);
+  color: inherit;
+}
+.inference-consent-content {
+  display: grid;
+  gap: 0.7rem;
+}
+#cancel-generation:not([hidden]) {
+  margin-top: 0.6rem;
+}
 .transcript p {
   margin: 0 0 0.85rem;
   white-space: pre-wrap;

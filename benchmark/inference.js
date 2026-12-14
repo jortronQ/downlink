@@ -1,5 +1,7 @@
-export const modelId = 'onnx-community/Kokoro-82M-v1.0-ONNX';
-export const candidateRevision = '1939ad2a8e416c0acfeecc08a694d14ef25f2231';
+import { fp32Revision, speechModel } from '../src/speech-config.js';
+
+export const modelId = speechModel;
+export const candidateRevision = fp32Revision;
 
 export const inferenceConfigurations = {
   'q8-wasm': {

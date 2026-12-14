@@ -171,7 +171,33 @@ The [four-narrator q8 WASM baseline](./benchmark-results/README.md#four-narrator
 
 ## Speech implementation
 
-The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). All narrators share the [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and single-threaded WASM worker without requiring cross-origin isolation.
+The implementation follows the current [Kokoro.js docs](https://github.com/hexgrad/kokoro/tree/main/kokoro.js) and adapts the worker pattern from [Kokoro Web](https://huggingface.co/spaces/webml-community/kokoro-web). All narrators share the [Kokoro-82M-v1.0-ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX). The default and fallback use single-threaded q8 WASM without requiring cross-origin isolation.
+
+### Experimental desktop inference ([#5](https://github.com/jortronQ/downlink/issues/5))
+
+The collapsed **Settings** disclosure offers **Compatibility** (default) and **Accelerated (experimental)**. There is no Automatic mode. Acceleration requires a secure context, positive macOS desktop client hints, no touch points, Web Locks and an Apple Metal 3 hardware adapter with at least 4 GB per-buffer and per-storage-binding limits. The worker independently checks the adapter it hands to ONNX Runtime. Unknown clients, Safari/Firefox clients without the required hints, and iOS (including desktop mode) stay on Compatibility. These are conservative screening signals, not a measurement of available memory or a claim that every passing Mac has been verified. [#21](https://github.com/jortronQ/downlink/issues/21) tracks separately approved future mobile research.
+
+The pinned fp32 model uses the locked runtime and default graph optimisation; mixed execution is permitted. The page does not load either model until generation. Before an uncached accelerated acquisition, the user can approve the approximately 326 MB weights, use Compatibility once, or cancel. A reported cache hit is not proof of availability: the cached-only worker disallows remote model fetches so eviction between consent checking and synthesis cannot silently cause the large download. Narrator cache keys and on-demand loading are shared.
+
+The page keeps one worker and an immutable request snapshot. On a recoverable GPU failure it gives the worker a short opportunity to release resources, terminates it, and retries at most once with Compatibility. Cancellation and the token guard never cause fallback. Cache/offline failures do not permanently mark a GPU unstable. The previous audio, transcript and narrator metadata remain in place until playable replacement audio is ready.
+
+A versioned local marker contains only an attempt ID and start time. An origin Web Lock prevents another tab taking ownership while that attempt is active; completion clears only its own marker. If a reload finds an unresolved marker, the page uses Compatibility until the user explicitly reselects acceleration. It neither diagnoses a browser crash nor automatically resumes lost work. If storage cannot be updated, the page does not start acceleration. The benchmark recovery page and tooling are separate from production.
+
+See the [production desktop check](./benchmark-results/webgpu-production.md) for the all-narrator technical results and the limits of the measured comparisons.
+
+#### Owner verification
+
+1. Build the production preview (not the benchmark). Record the Mac/GPU, macOS and browser versions. In a fresh desktop origin, expand **Settings** with the keyboard. Confirm Compatibility is selected. On the supported desktop, select **Accelerated**, then generate the short fixture. Confirm the 326 MB confirmation is announced. Verify Tab/Shift+Tab, Escape, Cancel and **Use Compatibility this time**; an old clip must remain usable. Approve the download only on an origin where you want the new model.
+2. Test short and near-limit Heart clips and all four narrators on the same warm origin. Play each manually and listen through the ending. Check the narrator label, transcript, Media Session and playback focus when generating replacement audio. Compare matched Compatibility runs, keeping the voice, fixture and cache conditions the same. Check the log for the actual backends. Test the number-heavy fixture and successful retry without fallback or loss of the previous clip.
+3. Check the accessibility of the status and failure messages. With a warmed worker, go offline and try a previously used voice. Test an offline restart separately and reconnect after missing-asset recovery; a live offline success does not establish offline page startup. For reload recovery, reload during an active accelerated attempt: expect Compatibility, an explanation and no automatic replay. Use explicit selection to retry. Do not deliberately exhaust GPU memory.
+
+### Combined owner verification — Chrome on iPhone
+
+1. Open the combined **production preview**, ideally on the same HTTPS origin as earlier verification. Record the build asset filenames, device, iOS and Chrome versions, and whether caches were warm. In portrait and landscape, check the approved lockup and light/dark appearance. Expand **Settings** with VoiceOver: **Compatibility** must be selected and **Accelerated** unavailable. Start no WebGPU diagnostic on this phone.
+2. Confirm Isabella is the default. Generate and listen to the public short briefing with all four narrators. Test manual play/pause, seeking, skips and speed. Open the transcript and check the audio, narrator and words agree. During another generation, verify the old clip and its transcript remain usable until the replacement is ready, then verify all three update together without autoplay.
+3. With audio playing, inspect the iOS Lock Screen and Control Centre. Check the Signal Tile and correct narrator after replacement. Pause, resume and check that playback controls remain available. Cancel a new generation and confirm the existing clip and artwork remain. On leaving the page, check that stale Downlink playback controls do not remain active.
+4. With VoiceOver on and a clip ready, submit the public 248-character number-heavy fixture twice. The shortening message should be announced without rereading the textarea or moving focus; the old clip, transcript and metadata must remain. Replace the final sentence with “We end.”, resubmit and listen through the ending. Check that Compatibility is still in use.
+5. Once voices are warmed, stay on the page, switch on Airplane Mode and turn Wi-Fi off. Generate and play with the warmed worker, check Signal Tile and metadata, then reconnect and generate again. Record offline restart separately if attempted; live-worker success is not evidence that an offline page reload works. Repeat Compatibility checks separately in Safari; neither browser result substitutes for the other.
 
 ### Narrator verification (v0.1.3)
 
@@ -198,7 +224,7 @@ For the VoiceOver retest, generate a short clip, then paste the [248-character n
 
 ## Cache and performance diagnostics (v0.1.1)
 
-Expand **Diagnostic log** after selecting **Generate audio**. The log separates worker startup, model preparation and audio generation. It also reports the worker's WebAssembly API and SIMD validation, and whether the WebGPU API is exposed. WebGPU is not used or tested with an adapter; inference remains q8 with single-threaded WASM.
+Expand **Diagnostic log** after selecting **Generate audio**. The log separates worker startup, model preparation and audio generation. It also reports WebAssembly API and SIMD validation and WebGPU API exposure. Exposure alone does not establish acceleration; the model-ready entry identifies the worker's selected configuration. Compatibility uses q8 with single-threaded WASM.
 
 | Asset                                                          | Source on a cold load                                                                          | What may be reused                                                                                                                                                                                   |
 | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
