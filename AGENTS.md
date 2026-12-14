@@ -29,6 +29,10 @@
 
 Distinguish automated checks, local production checks and outstanding device or deployment checks in handoffs.
 
+## Agent collaboration
+
+- For issue-led work shared by ChatGPT, Codex and the owner, follow the [Downlink collaboration pilot](./COLLABORATION.md).
+
 ## GitHub operations
 
 - Explicitly target `jortronQ/downlink` on GitHub.com and use the personal `jortronQ` account, not the work account. Before any remote mutation, verify the repository and authenticated identity; for Git pushes, also verify the push remote and its SSH identity or HTTPS credentials.
