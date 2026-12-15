@@ -72,10 +72,14 @@ async function setup({
   get('#accelerated-option').disabled = true;
 
   const consent = get('#acceleration-consent');
-  consent.showModal = vi.fn();
+  consent.open = false;
+  consent.showModal = vi.fn(() => {
+    consent.open = true;
+  });
   consent.close = (value) => {
-    consent.returnValue = value;
-    consent.emit('close');
+    if (value !== undefined) consent.returnValue = value;
+    consent.open = false;
+    queueMicrotask(() => consent.emit('close'));
   };
   const audio = Object.assign(get('#audio'), {
     paused: true,
@@ -530,6 +534,226 @@ it('requires explicit consent before downloading and supports decline and cancel
   expect(app.workers[0].terminate).toHaveBeenCalledOnce();
   app.reply('worker-ready');
   app.complete();
+});
+
+it('does not start fallback when the idle Compatibility worker fails during cache lookup', async () => {
+  const app = await setup({ desktop: true, cached: false });
+  app.submit();
+  app.reply('worker-ready');
+  app.complete();
+  const idle = app.workers[0];
+  await selectAcceleration(app);
+
+  const lookup = Promise.withResolvers();
+  vi.spyOn(globalThis.caches, 'match').mockReturnValue(lookup.promise);
+  app.submit();
+  idle.dispatchEvent(new Event('error'));
+  await Promise.resolve();
+  expect(idle.terminate).toHaveBeenCalledOnce();
+  expect(app.workers).toHaveLength(1);
+  expect(app.postMessage).toHaveBeenCalledOnce();
+
+  lookup.resolve(undefined);
+  await vi.waitFor(() => expect(app.consent.showModal).toHaveBeenCalledOnce());
+  app.get('#acceleration-cancel').emit('click');
+  await vi.waitFor(() =>
+    expect(app.generate.getAttribute('aria-disabled')).toBeNull(),
+  );
+  expect(app.workers).toHaveLength(1);
+  expect(app.get('#status').textContent).toBe('Generation cancelled');
+  expect(app.audio.getAttribute('src')).toBe('blob:first');
+  expect(app.transcriptText.textContent).toBe('First briefing');
+  expect(app.mediaSession.metadata.artist).toBe('Isabella · British English');
+});
+
+it.each([
+  ['decline', '/downlink/speech-worker.js'],
+  ['download', '/downlink/speech-webgpu-worker.js'],
+])(
+  'waits for %s even if the idle worker fails while consent is open',
+  async (choice, workerUrl) => {
+    const app = await setup({ desktop: true, cached: false });
+    app.submit();
+    app.reply('worker-ready');
+    app.complete();
+    const idle = app.workers[0];
+    await selectAcceleration(app);
+    app.input.value = 'Approved request';
+    app.submit();
+    await vi.waitFor(() =>
+      expect(app.consent.showModal).toHaveBeenCalledOnce(),
+    );
+
+    app.reply('failed', { stage: 'worker-request' }, idle);
+    await Promise.resolve();
+    expect(app.workers).toHaveLength(1);
+    expect(app.postMessage).toHaveBeenCalledOnce();
+    expect(app.get('#inference-notice').textContent).not.toContain(
+      'Trying Compatibility',
+    );
+
+    app.input.value = 'Edited while waiting';
+    app.get('#acceleration-' + choice).emit('click');
+    await vi.waitFor(() => expect(app.workers[1]?.url).toBe(workerUrl));
+    idle.dispatchEvent(new Event('messageerror'));
+    app.reply('worker-ready');
+    app.reply('worker-ready');
+    expect(app.postMessage).toHaveBeenCalledTimes(2);
+    expect(app.postMessage).toHaveBeenLastCalledWith({
+      text: 'Approved request',
+      voice: 'bf_isabella',
+    });
+    app.complete();
+    expect(app.transcriptText.textContent).toBe('Approved request');
+  },
+);
+
+it('does not fall back on device loss from an idle GPU worker during a new reservation', async () => {
+  const app = await setup({ desktop: true });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() => expect(app.workers).toHaveLength(1));
+  app.reply('worker-ready');
+  app.reply('model-ready');
+  app.complete();
+  const idle = app.workers[0];
+
+  const lock = Promise.withResolvers();
+  const reserve = vi
+    .spyOn(navigator.locks, 'request')
+    .mockImplementation(async (_name, _options, action) => {
+      await lock.promise;
+      return action({});
+    });
+  app.submit();
+  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce());
+  app.reply('failed', { stage: 'device-lost' }, idle);
+  app.reply('disposed', {}, idle);
+  expect(app.postMessage).toHaveBeenLastCalledWith({ type: 'dispose' });
+  expect(app.workers).toHaveLength(1);
+
+  lock.resolve();
+  await vi.waitFor(() =>
+    expect(app.workers[1]?.url).toContain('speech-webgpu-worker.js?cached=1'),
+  );
+  expect(idle.terminate).toHaveBeenCalledOnce();
+  app.reply('worker-ready');
+  app.complete();
+  expect(app.get('#inference-preference').value).toBe('accelerated');
+});
+
+it('ignores a closed dialog from a cancelled request before dispatching a newer request', async () => {
+  const app = await setup({ desktop: true, cached: false });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() => expect(app.consent.showModal).toHaveBeenCalledOnce());
+
+  // Native dialogs queue the close event; cancellation happens before delivery.
+  app.get('#acceleration-download').emit('click');
+  app.get('#cancel-generation').emit('click');
+  await vi.waitFor(() =>
+    expect(app.generate.getAttribute('aria-disabled')).toBeNull(),
+  );
+  expect(app.workers).toHaveLength(0);
+
+  app.input.value = 'New request';
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.consent.showModal).toHaveBeenCalledTimes(2),
+  );
+  expect(app.workers).toHaveLength(0);
+  app.get('#acceleration-decline').emit('click');
+  await vi.waitFor(() =>
+    expect(app.workers[0]?.url).toBe('/downlink/speech-worker.js'),
+  );
+  app.reply('worker-ready');
+  expect(app.postMessage).toHaveBeenCalledExactlyOnceWith({
+    text: 'New request',
+    voice: 'bf_isabella',
+  });
+  app.complete();
+});
+
+it('does not reserve acceleration after cancellation or change a newer request', async () => {
+  const attempt = 'downlink-acceleration-attempt-v1';
+  const stored = new Map();
+  const app = await setup({ desktop: true, stored });
+  await selectAcceleration(app);
+  const write = vi.spyOn(globalThis.localStorage, 'setItem');
+  const lock = Promise.withResolvers();
+  const reserve = vi
+    .spyOn(navigator.locks, 'request')
+    .mockImplementation(async (_name, _options, action) => {
+      await lock.promise;
+      return action({});
+    });
+  app.submit();
+  await vi.waitFor(() => expect(reserve).toHaveBeenCalledOnce());
+  app.get('#cancel-generation').emit('click');
+  await vi.waitFor(() =>
+    expect(app.generate.getAttribute('aria-disabled')).toBeNull(),
+  );
+
+  const select = app.get('#inference-preference');
+  select.value = 'compatibility';
+  select.emit('change');
+  app.input.value = 'New request';
+  app.submit();
+  lock.resolve();
+  await reserve.mock.results[0].value;
+  expect(write.mock.calls.map(([key]) => key)).not.toContain(attempt);
+  expect(stored.has(attempt)).toBe(false);
+  expect(app.workers).toHaveLength(1);
+  expect(app.workers[0].url).toBe('/downlink/speech-worker.js');
+  app.reply('worker-ready');
+  expect(app.postMessage).toHaveBeenCalledExactlyOnceWith({
+    text: 'New request',
+    voice: 'bf_isabella',
+  });
+  app.complete();
+});
+
+it('does not overwrite a different interrupted marker without explaining it first', async () => {
+  const attempt = 'downlink-acceleration-attempt-v1';
+  const stored = new Map([[attempt, '{"version":1,"id":"old"}']]);
+  const app = await setup({ desktop: true, stored });
+  await selectAcceleration(app);
+  const other = '{"version":1,"id":"another-tab"}';
+  stored.set(attempt, other);
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.workers[0]?.url).toBe('/downlink/speech-worker.js'),
+  );
+  expect(stored.get(attempt)).toBe(other);
+  expect(app.get('#inference-notice').textContent).toContain(
+    'Reselect Accelerated',
+  );
+  app.reply('worker-ready');
+  app.complete();
+
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.workers[1]?.url).toContain('speech-webgpu-worker.js'),
+  );
+  expect(stored.get(attempt)).not.toBe(other);
+  app.reply('worker-ready');
+  app.complete();
+  expect(stored.has(attempt)).toBe(false);
+});
+
+it('does not synthesise or download if the consent dialog cannot open', async () => {
+  const app = await setup({ desktop: true, cached: false });
+  await selectAcceleration(app);
+  app.consent.showModal.mockImplementation(() => {
+    throw new Error('Dialog unavailable');
+  });
+  app.submit();
+  await vi.waitFor(() =>
+    expect(app.get('#error').textContent).toContain('select Compatibility'),
+  );
+  expect(app.workers).toHaveLength(0);
+  expect(app.generate.getAttribute('aria-disabled')).toBeNull();
 });
 
 it.each(['model-initialisation', 'device-lost', 'generation'])(

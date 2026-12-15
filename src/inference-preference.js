@@ -11,11 +11,15 @@ export function readInferencePreference(getStorage) {
         storage.getItem(preferenceKey) === accelerated
           ? accelerated
           : compatibility,
-      interrupted: storage.getItem(attemptKey) !== null,
+      interruptedMarker: storage.getItem(attemptKey),
       available: true,
     };
   } catch {
-    return { preference: compatibility, interrupted: false, available: false };
+    return {
+      preference: compatibility,
+      interruptedMarker: null,
+      available: false,
+    };
   }
 }
 
@@ -32,8 +36,14 @@ export function saveInferencePreference(getStorage, value) {
 }
 
 // Hold the origin lock while a marker exists for this request. An unlocked
-// marker can only be replaced after an explicit opt-in following recovery.
-export function reserveAcceleration(getStorage, locks, id, allowRecovery) {
+// marker can only be replaced if it is the one the user acknowledged.
+export function reserveAcceleration(
+  getStorage,
+  locks,
+  id,
+  approvedInterruption,
+  stillRequested = () => true,
+) {
   return new Promise((resolve) => {
     async function reserve() {
       try {
@@ -42,9 +52,17 @@ export function reserveAcceleration(getStorage, locks, id, allowRecovery) {
             resolve({ failure: 'busy' });
             return;
           }
+          if (!stillRequested()) {
+            resolve({ failure: 'cancelled' });
+            return;
+          }
           const storage = getStorage();
-          if (storage.getItem(attemptKey) !== null && !allowRecovery) {
-            resolve({ failure: 'interrupted' });
+          const interruptedMarker = storage.getItem(attemptKey);
+          if (
+            interruptedMarker !== null &&
+            interruptedMarker !== approvedInterruption
+          ) {
+            resolve({ failure: 'interrupted', interruptedMarker });
             return;
           }
           const marker = JSON.stringify({

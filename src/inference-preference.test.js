@@ -42,7 +42,7 @@ it('defaults to compatibility, persists only validated values and fails closed o
       denied,
       { request: async (_key, _opts, run) => run({}) },
       'blocked',
-      false,
+      null,
     ),
   ).toEqual({ failure: 'storage' });
 });
@@ -62,13 +62,22 @@ it('does not replace active or unresolved markers without the lock and explicit 
       }
     },
   };
-  storage.setItem(attempt, '{"version":1,"id":"old"}');
-  expect(await reserveAcceleration(getStorage, locks, 'new', false)).toEqual({
+  const oldMarker = '{"version":1,"id":"old"}';
+  storage.setItem(attempt, oldMarker);
+  expect(await reserveAcceleration(getStorage, locks, 'new', null)).toEqual({
     failure: 'interrupted',
+    interruptedMarker: oldMarker,
   });
-  const owner = await reserveAcceleration(getStorage, locks, 'owner', true);
+  const owner = await reserveAcceleration(
+    getStorage,
+    locks,
+    'owner',
+    oldMarker,
+  );
   expect(JSON.parse(storage.getItem(attempt)).id).toBe('owner');
-  expect(await reserveAcceleration(getStorage, locks, 'other', true)).toEqual({
+  expect(
+    await reserveAcceleration(getStorage, locks, 'other', oldMarker),
+  ).toEqual({
     failure: 'busy',
   });
   storage.setItem(attempt, '{"version":1,"id":"other"}');

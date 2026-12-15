@@ -76,7 +76,8 @@ const consent = document.querySelector('#acceleration-consent');
 const cancelGeneration = document.querySelector('#cancel-generation');
 const storage = () => globalThis.localStorage;
 const savedPreference = readInferencePreference(storage);
-let recoveryOverride = false;
+let observedInterruption = savedPreference.interruptedMarker;
+let approvedInterruption = null;
 
 for (const narrator of narrators) {
   voice.add(new Option(narrator.label, narrator.id));
@@ -98,13 +99,14 @@ let workerStarted;
 let currentWorkerUrl;
 let workerBackend;
 let workerModelReady = false;
+let workerRequest;
 let pendingBriefing;
 let clip;
 let timer;
 let deadline;
 
 preference.value = compatibility;
-if (savedPreference.interrupted) {
+if (observedInterruption !== null) {
   inferenceNotice.textContent =
     'Downlink could not confirm the previous accelerated request finished. Compatibility is selected. Nothing was resumed.';
 }
@@ -121,7 +123,7 @@ if (globalThis.isSecureContext && supportedAccelerationHost(navigator)) {
         support.textContent =
           'Acceleration is experimental and only available on a supported desktop GPU. Compatibility is the default.';
         if (
-          !savedPreference.interrupted &&
+          observedInterruption === null &&
           !pendingBriefing &&
           !preferenceTouched
         )
@@ -134,10 +136,11 @@ let preferenceTouched = false;
 preference.addEventListener('change', () => {
   preferenceTouched = true;
   if (pendingBriefing || gpuOption.disabled) preference.value = compatibility;
-  recoveryOverride = preference.value === accelerated;
+  approvedInterruption =
+    preference.value === accelerated ? observedInterruption : null;
   if (!saveInferencePreference(storage, preference.value)) {
     preference.value = compatibility;
-    recoveryOverride = false;
+    approvedInterruption = null;
     if (!gpuOption.disabled)
       inferenceNotice.textContent =
         'The preference could not be saved. Compatibility is selected.';
@@ -164,12 +167,19 @@ function modelStage(message) {
   record(message);
 }
 
+function isCurrentRequest(request, phase) {
+  return (
+    pendingBriefing === request && !request.cancelled && request.phase === phase
+  );
+}
+
 function finishRequest() {
   clearInterval(timer);
   clearTimeout(deadline);
-  releaseAttempt(pendingBriefing?.reservation);
+  releaseAttempt(pendingBriefing);
   modelProgress.hidden = true;
   pendingBriefing = undefined;
+  workerRequest = undefined;
   voice.disabled = false;
   preference.disabled = false;
   button.removeAttribute('aria-disabled');
@@ -180,6 +190,7 @@ function finishRequest() {
 function resetWorker() {
   worker?.terminate();
   worker = undefined;
+  workerRequest = undefined;
   workerReady = false;
   workerModelReady = false;
   workerBackend = undefined;
@@ -230,9 +241,11 @@ function recordWorkerDelivery() {
   );
 }
 
-function requestAudio() {
-  if (!pendingBriefing) return;
-  const { text, voice } = pendingBriefing;
+function requestAudio(request) {
+  if (workerRequest !== request || !isCurrentRequest(request, 'starting'))
+    return;
+  request.phase = 'dispatched';
+  const { text, voice } = request;
   armRequestDeadline(300_000);
   try {
     worker.postMessage({ text, voice });
@@ -280,17 +293,31 @@ function rejectSpeechInput(inputTokens) {
     'This briefing is too long to generate in one go. Numbers and some words require extra processing. Shorten the text slightly and try again.';
 }
 
+function retireIdleWorker() {
+  record('Idle speech worker stopped');
+  if (!pendingBriefing && workerBackend === accelerated) {
+    preference.value = compatibility;
+    approvedInterruption = null;
+    saveInferencePreference(storage, compatibility);
+    inferenceNotice.textContent =
+      'The accelerated engine stopped. Compatibility is selected.';
+  }
+  void retireWorker();
+}
+
 function handleWorkerMessage({ data }) {
-  if (!pendingBriefing) {
-    if (data.type === 'failed') {
-      if (workerBackend === accelerated) {
-        preference.value = compatibility;
-        saveInferencePreference(storage, compatibility);
-        inferenceNotice.textContent =
-          'The accelerated engine stopped. Compatibility is selected.';
-        void retireWorker();
-      } else resetWorker();
-    }
+  const request = workerRequest;
+  if (!request) {
+    if (data.type === 'failed') retireIdleWorker();
+    return;
+  }
+  if (pendingBriefing !== request || request.cancelled) return;
+  if (data.type === 'worker-ready') {
+    if (workerReady || !isCurrentRequest(request, 'starting')) return;
+  } else if (
+    data.type !== 'failed' &&
+    !isCurrentRequest(request, 'dispatched')
+  ) {
     return;
   }
   switch (data.type) {
@@ -312,7 +339,7 @@ function handleWorkerMessage({ data }) {
           '; WebGPU API ' +
           (data.webgpu ? 'exposed' : 'not exposed'),
       );
-      requestAudio();
+      requestAudio(request);
       break;
     case 'diagnostic':
       record(data.message);
@@ -356,7 +383,9 @@ function handleWorkerMessage({ data }) {
       rejectSpeechInput(data.inputTokens);
       break;
     case 'complete':
-      acceptClip(data);
+      workerRequest = undefined;
+      request.phase = 'decoding';
+      acceptClip(data, request);
       break;
     case 'failed':
       reportWorkerStageFailure(data.stage);
@@ -413,6 +442,11 @@ function reportWorkerStageFailure(stage) {
 }
 
 function workerFailure(reason) {
+  if (!workerRequest) {
+    retireIdleWorker();
+    return;
+  }
+  if (pendingBriefing !== workerRequest || workerRequest.cancelled) return;
   if (!workerReady) recordWorkerDelivery();
   if (pendingBriefing?.backend === accelerated && navigator.onLine === false) {
     fallback(pendingBriefing, 'worker-offline');
@@ -428,10 +462,11 @@ function workerFailure(reason) {
   );
 }
 
-function releaseAttempt(reservation) {
+function releaseAttempt(request, reservation = request?.reservation) {
   try {
     reservation?.release();
   } catch {
+    if (pendingBriefing && pendingBriefing !== request) return;
     gpuOption.disabled = true;
     preference.value = compatibility;
     inferenceNotice.textContent =
@@ -450,6 +485,7 @@ function retireWorker() {
   const previous = worker;
   retiringWorker = previous;
   worker = undefined; // Ignore every stale response before requesting disposal.
+  workerRequest = undefined;
   workerReady = false;
   workerModelReady = false;
   workerBackend = undefined;
@@ -505,6 +541,7 @@ async function fallback(request, reason) {
   clearInterval(timer);
   request.discardCandidate?.();
   request.backend = compatibility;
+  request.phase = 'fallback';
   request.fellBack = true;
   const offlineAssets =
     navigator.onLine === false &&
@@ -513,7 +550,7 @@ async function fallback(request, reason) {
     );
   if (!offlineAssets && reason !== 'cached-assets-unavailable') {
     preference.value = compatibility;
-    recoveryOverride = false;
+    approvedInterruption = null;
     saveInferencePreference(storage, compatibility);
   }
   inferenceNotice.textContent = offlineAssets
@@ -523,23 +560,26 @@ async function fallback(request, reason) {
       : 'Acceleration did not complete. Trying Compatibility once.';
   record('Using Compatibility after accelerated failure: ' + reason);
   await retireWorker();
-  releaseAttempt(request.reservation);
+  releaseAttempt(request);
   request.reservation = undefined;
-  if (pendingBriefing === request && !request.cancelled)
+  if (isCurrentRequest(request, 'fallback')) {
+    request.phase = 'starting';
     startWorkerFor(request);
+  }
 }
 
 function startWorkerFor(request) {
+  if (!isCurrentRequest(request, 'starting') || workerRequest) return;
   if (retiring) {
-    retiring.then(() => {
-      if (pendingBriefing === request && !request.cancelled)
-        startWorkerFor(request);
-    });
+    void retiring.then(() => startWorkerFor(request));
     return;
   }
+  // Ownership begins at worker startup or dispatch, never during consent,
+  // cache inspection, or reservation while a previous worker is idle.
+  workerRequest = request;
   if (workerReady && workerBackend === request.backend) {
     status.textContent = 'Preparing audio';
-    requestAudio();
+    requestAudio(request);
     return;
   }
   status.textContent = 'Starting speech engine';
@@ -599,8 +639,8 @@ async function cachedAcceleration() {
   }
 }
 
-function chooseAcquisition() {
-  return new Promise((resolve, reject) => {
+function chooseAcquisition(request) {
+  return new Promise((resolve) => {
     const listeners = new AbortController();
     function choose(event) {
       const choice = event.currentTarget.id;
@@ -611,28 +651,39 @@ function chooseAcquisition() {
     );
     for (const action of actions)
       action.addEventListener('click', choose, { signal: listeners.signal });
+    function stop() {
+      listeners.abort();
+      request.cancelConsent = undefined;
+    }
     consent.addEventListener(
       'close',
       () => {
-        listeners.abort();
+        if (consent.open) return;
+        stop();
         resolve(consent.returnValue);
       },
       { signal: listeners.signal },
     );
+    request.cancelConsent = () => {
+      stop();
+      if (consent.open) consent.close();
+      resolve('');
+    };
     consent.returnValue = '';
     try {
       consent.showModal();
-    } catch (error) {
-      listeners.abort();
-      reject(error);
+    } catch {
+      stop();
+      resolve(null);
     }
   });
 }
 
 async function beginAccelerated(request) {
   const reused = workerBackend === accelerated && workerModelReady;
-  request.cachedOnly = reused || (await cachedAcceleration());
-  if (pendingBriefing !== request || request.cancelled) return;
+  const cached = reused || (await cachedAcceleration());
+  if (!isCurrentRequest(request, 'preflight')) return;
+  request.cachedOnly = cached;
   if (!request.cachedOnly) {
     if (navigator.onLine === false) {
       inferenceNotice.textContent =
@@ -640,12 +691,17 @@ async function beginAccelerated(request) {
       request.backend = compatibility;
       request.fellBack = true;
     } else {
-      const choice = await chooseAcquisition();
+      const choice = await chooseAcquisition(request);
+      if (!isCurrentRequest(request, 'preflight')) return;
       if (choice === 'acceleration-decline') request.backend = compatibility;
       else if (choice !== 'acceleration-download') {
         finishRequest();
         button.focus();
-        status.textContent = 'Generation cancelled';
+        status.textContent =
+          choice === null ? 'No new audio generated' : 'Generation cancelled';
+        if (choice === null)
+          error.textContent =
+            'The download confirmation could not open. Try again or select Compatibility in Settings.';
         elapsed.textContent = clip ? secondsLabel(clip.generationSeconds) : '—';
         return;
       }
@@ -657,33 +713,41 @@ async function beginAccelerated(request) {
       storage,
       navigator.locks,
       crypto.randomUUID(),
-      recoveryOverride,
+      approvedInterruption,
+      () => isCurrentRequest(request, 'preflight'),
     );
-    if (pendingBriefing !== request || request.cancelled) {
-      releaseAttempt(reservation);
+    if (!isCurrentRequest(request, 'preflight')) {
+      releaseAttempt(request, reservation);
       return;
     }
     if (reservation.failure) {
       request.backend = compatibility;
       request.fellBack = true;
       preference.value = compatibility;
-      recoveryOverride = false;
-      inferenceNotice.textContent =
-        reservation.failure === 'busy'
-          ? 'Acceleration is in use in another Downlink tab. Using Compatibility.'
-          : 'Acceleration could not start safely. Using Compatibility. Nothing was resumed.';
+      approvedInterruption = null;
+      if (reservation.failure === 'interrupted') {
+        observedInterruption = reservation.interruptedMarker;
+        inferenceNotice.textContent =
+          'Downlink could not confirm an accelerated request finished. Using Compatibility. Reselect Accelerated to try again.';
+      } else {
+        inferenceNotice.textContent =
+          reservation.failure === 'busy'
+            ? 'Acceleration is in use in another Downlink tab. Using Compatibility.'
+            : 'Acceleration could not start safely. Using Compatibility. Nothing was resumed.';
+      }
     } else {
       request.reservation = reservation;
-      recoveryOverride = false;
+      observedInterruption = null;
+      approvedInterruption = null;
     }
   }
   if (worker && workerBackend !== request.backend) await retireWorker();
-  if (pendingBriefing === request && !request.cancelled)
-    startWorkerFor(request);
+  if (!isCurrentRequest(request, 'preflight')) return;
+  request.phase = 'starting';
+  startWorkerFor(request);
 }
 
-function acceptClip(data) {
-  const request = pendingBriefing;
+function acceptClip(data, request) {
   clearTimeout(deadline);
   let url;
   try {
@@ -739,17 +803,17 @@ function acceptClip(data) {
   const candidate = new Audio();
   const timeout = setTimeout(() => finish(false), 20_000);
   function finish(playable, cancelled = false) {
+    if (!request.discardCandidate) return;
     clearTimeout(timeout);
     candidate.oncanplay = null;
     candidate.onerror = null;
     candidate.removeAttribute('src');
     candidate.load();
     request.discardCandidate = undefined;
-    if (playable && pendingBriefing === request && !request.cancelled)
-      publish();
+    if (playable && isCurrentRequest(request, 'decoding')) publish();
     else {
       URL.revokeObjectURL(url);
-      if (!cancelled && pendingBriefing === request && !request.cancelled)
+      if (!cancelled && isCurrentRequest(request, 'decoding'))
         failRequest(
           'The replacement audio could not be played. Try again.',
           'Replacement audio was not playable',
@@ -806,22 +870,23 @@ form.addEventListener('submit', (event) => {
   recordConnectivity();
 
   const request = pendingBriefing;
-  if (request.backend === accelerated)
+  if (request.backend === accelerated) {
+    request.phase = 'preflight';
     beginAccelerated(request).catch(() => {
-      if (pendingBriefing === request) fallback(request, 'startup');
+      if (isCurrentRequest(request, 'preflight')) fallback(request, 'startup');
     });
-  else if (workerBackend === accelerated)
-    retireWorker().then(() => {
-      if (pendingBriefing === request && !request.cancelled)
-        startWorkerFor(request);
-    });
-  else startWorkerFor(request);
+  } else {
+    request.phase = 'starting';
+    if (workerBackend === accelerated) void retireWorker();
+    startWorkerFor(request);
+  }
 });
 
 cancelGeneration.addEventListener('click', async () => {
   const request = pendingBriefing;
   if (!request || request.cancelled) return;
   request.cancelled = true;
+  request.cancelConsent?.();
   clearInterval(timer);
   clearTimeout(deadline);
   request.discardCandidate?.();
@@ -859,7 +924,9 @@ window.addEventListener('pagehide', (event) => {
   if (event.persisted) return;
   clearInterval(timer);
   clearTimeout(deadline);
+  pendingBriefing?.cancelConsent?.();
   pendingBriefing?.discardCandidate?.();
+  pendingBriefing = undefined;
   resetWorker();
   retiringWorker?.terminate();
   // Leaving mid-request is an interruption, not consent to clear its marker.
