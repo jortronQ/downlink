@@ -26,3 +26,26 @@ The benchmark-only recovery tools and experimental variants are not entry points
 Chrome 158.0.8127.109 on macOS 26.6.2, production entry `index-BFPBhVxc.js`, warmed model and narrator caches. All four narrators generated and played a short clip through each real production worker. The previous clip, transcript, narrator and artwork stayed associated while the next clip was in flight; the Signal Tile URLs stayed the same across narrators and backends. Real accelerated over-budget rejection kept the existing clip and Generate focus without creating a fallback worker.
 
 An injected GPU-loss message retired the accelerated worker before exactly one real Compatibility retry. Separately simulated artwork rejection retained Media Session title and narrator, and a simulated playback error cleared audio, transcript and Media Session metadata and restored focus. These checks do not reproduce hardware device loss or a browser process termination. No new listening, cold-download, offline restart, or iPhone results were collected on this combined build.
+
+## Owner verification — 17–18 December 2026
+
+Sources: [Chrome on iPhone report](https://github.com/jortronQ/downlink/pull/24#issuecomment-7805425583) and [desktop report](https://github.com/jortronQ/downlink/pull/24#issuecomment-7830759218). These are owner observations, separate from the earlier scripted runs above. Both used `index-IHqsCIB0.js`, originally built from `b80a583` plus the local replacement-audio fix. A clean build of [`2a0bcc5`](https://github.com/jortronQ/downlink/commit/2a0bcc502cc9e4380c1de38151e1d38243ba1756) reproduced the retained production directory byte-for-byte. The application SHA-256 is `2464d0a66e6162ea28844f9b35df806dae654cfe94ad469776bbf90d56c3556e`; the q8 and WebGPU workers are `speech-worker-D12NtqXv.js` and `speech-webgpu-worker-BqqBhiUC.js`.
+
+- **iPhone 13, iOS 27.2.1, Chrome 159.0.8154.57:** Compatibility and Isabella were default; all four voices generated complete short clips. Playback, metadata, replacement without autoplay, cancellation and retry passed. Short generation: Isabella 16.2 s (good), Heart 14.3 s (good), Onyx 15.6 s (acceptable), Daniel 14.3 s (acceptable). VoiceOver announced repeated rejection without moving focus or rereading the textarea; editing cleared the error, and the 512-token retry played to the end. The original fixture was rejected at 531 tokens. Not every branding, Settings VoiceOver or leaving-page cleanup subcheck was evidenced separately. Safari is outstanding.
+- **MacBook Pro, M1 Pro, 16 GB, macOS 26.6.2, Chrome 158.0.8127.108:** Keyboard Settings, Cancel initial focus, Escape and focus restoration, one-time Compatibility choice and explicit fp32 acquisition passed. Preparation took 30.6 s; first accelerated inference took 1.6 s. All four voices played complete clips, with correct transcript, narrator and artwork; replacement and cancellation preserved the prior clip until ready. The owner preferred the accelerated samples, particularly Daniel; this is a subjective observation. Reload during an active attempt restored Compatibility, explained the interruption and did not replay. Repeated 531-token rejection preserved the current clip without fallback and the 512-token retry was complete, but VoiceOver on macOS Chrome did **not** announce the rejection. Tab reaching the browser toolbar did not establish an escape into underlying app controls.
+
+### Matched warm Heart runs on the owner's Mac
+
+| Fixture    | q8 WASM runs (s) | Median (s) | fp32 mixed WebGPU/CPU runs (s) | Median (s) | Generation time reduction |
+| ---------- | ---------------- | ---------: | ------------------------------ | ---------: | ------------------------: |
+| Short      | 14.1, 14.0, 13.8 |      14.00 | 1.9, 1.5, 1.5                  |       1.50 |                     89.3% |
+| Near-limit | 44.5, 45.6, 45.0 |      45.00 | 4.5, 4.3, 4.3                  |       4.30 |                     90.4% |
+
+All 12 measured runs and seven controls passed in foreground Chrome with warmed models and the expected backend. The medians are 9.33× and 10.47× faster for these runs, not general device guarantees. Actual GPU device loss and browser-process termination were not tested.
+
+### Offline coverage
+
+- **Desktop:** A warmed worker generated with all four narrators offline. With the page already loaded, a fresh worker initialised offline and used cached accelerated assets for Heart and Daniel under Chrome network emulation. Full offline page reload failed; reconnection restored both backends.
+- **iPhone:** With Airplane Mode on and Wi-Fi off, all four voices generated in a warmed worker. After an online reload and online Isabella warm-up, Onyx and Daniel generated offline on first use in that worker from cached narrator assets. Fresh-worker startup with the connection already off failed before the worker became ready; a full offline reload also failed. Reconnecting restored generation. The early worker failure is not evidence of a model or narrator cache miss.
+
+Neither result verifies full offline application support. The existing release scope does not add a service worker or guarantee that the app shell or worker script is available on offline navigation.
