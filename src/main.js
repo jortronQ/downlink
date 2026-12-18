@@ -281,11 +281,11 @@ function rejectSpeechInput(inputTokens) {
   recordInputTokens(inputTokens);
   record('Briefing rejected before inference');
   const draftMatchesRequest = input.value.trim() === pendingBriefing.text;
+  // Clear progress before announcing the field error in its own live region.
+  // Keep Generate focused and avoid issuing a second announcement.
+  status.textContent = '';
   finishRequest();
   elapsed.textContent = clip ? secondsLabel(clip.generationSeconds) : '—';
-  // Let the field alert announce the rejection without moving focus or
-  // publishing a competing completion message to the status region.
-  status.textContent = '';
   if (draftMatchesRequest) {
     input.setAttribute('aria-invalid', 'true');
   }

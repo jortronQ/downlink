@@ -478,7 +478,7 @@ it('describes the textarea with the current character count without a live regio
 it('updates the persistent alert on each rejection, keeps focus and audio, and allows retry', async () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   expect(html).toContain(
-    '<p id="input-error" role="alert" aria-atomic="true"></p>',
+    '<p id="input-error" aria-live="assertive" aria-atomic="true"></p>',
   );
   const app = await setup();
   app.submit();
@@ -862,6 +862,50 @@ it.each(['model-initialisation', 'device-lost', 'generation'])(
     expect(app.mediaSession.metadata.artist).toBe('Isabella · British English');
   },
 );
+
+it('preserves the accelerated clip and does not fall back on repeated token rejection', async () => {
+  const app = await setup({ desktop: true });
+  await selectAcceleration(app);
+  app.submit();
+  await vi.waitFor(() => expect(app.workers).toHaveLength(1));
+  app.reply('worker-ready');
+  app.reply('model-ready');
+  app.complete();
+  const metadata = app.mediaSession.metadata;
+  const alert = app.get('#input-error');
+  app.generate.focus();
+  app.input.value = 'Number-heavy briefing';
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    app.submit();
+    expect(alert.textContent).toBe('');
+    await vi.waitFor(() =>
+      expect(app.postMessage).toHaveBeenCalledTimes(attempt + 2),
+    );
+    app.reply('input-rejected', {
+      inputTokens: { tokenCount: 531, tokenLimit: 512 },
+    });
+    expect(alert.textContent).toContain('Shorten the text');
+    expect(app.get('#status').textContent).toBe('');
+    expect(app.document.activeElement).toBe(app.generate);
+    expect(app.input.getAttribute('aria-invalid')).toBe('true');
+    expect(app.audio.getAttribute('src')).toBe('blob:first');
+    expect(app.transcriptText.textContent).toBe('First briefing');
+    expect(app.mediaSession.metadata).toBe(metadata);
+    expect(app.get('#inference-preference').value).toBe('accelerated');
+    expect(app.workers).toHaveLength(1);
+  }
+
+  app.input.value = 'Shortened briefing';
+  app.input.emit('input');
+  expect(alert.textContent).toBe('');
+  expect(app.input.getAttribute('aria-invalid')).toBeNull();
+  app.submit();
+  await vi.waitFor(() => expect(app.postMessage).toHaveBeenCalledTimes(4));
+  app.complete();
+  expect(app.transcriptText.textContent).toBe('Shortened briefing');
+  expect(app.workers).toHaveLength(1);
+});
 
 it('does not fall back on accelerated token rejection or cancellation', async () => {
   const app = await setup({ desktop: true });
