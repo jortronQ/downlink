@@ -749,11 +749,13 @@ async function beginAccelerated(request) {
 
 function acceptClip(data, request) {
   clearTimeout(deadline);
+  let wav;
   let url;
   try {
     if (!(data.wav?.byteLength > 44) || !(data.seconds > 0))
       throw new Error('Invalid speech result');
-    url = URL.createObjectURL(new Blob([data.wav], { type: 'audio/wav' }));
+    wav = new Blob([data.wav], { type: 'audio/wav' });
+    url = URL.createObjectURL(wav);
   } catch {
     failRequest(
       'No playable audio was generated. Try again.',
@@ -795,36 +797,43 @@ function acceptClip(data, request) {
       'Real-time factor: ' + (data.elapsed / data.seconds).toFixed(2) + '×',
     );
   }
-  // Validate a candidate without touching an existing playable clip.
-  if (typeof Audio !== 'function' || !clip) {
+  // Decode the replacement without relying on an offscreen media element
+  // to preload far enough to fire canplay on iOS. No playback is started.
+  if (!clip || typeof OfflineAudioContext !== 'function') {
     publish();
     return;
   }
-  const candidate = new Audio();
-  const timeout = setTimeout(() => finish(false), 20_000);
-  function finish(playable, cancelled = false) {
+  const timeout = setTimeout(() => finish('timed out'), 20_000);
+  function finish(failure) {
     if (!request.discardCandidate) return;
     clearTimeout(timeout);
-    candidate.oncanplay = null;
-    candidate.onerror = null;
-    candidate.removeAttribute('src');
-    candidate.load();
     request.discardCandidate = undefined;
-    if (playable && isCurrentRequest(request, 'decoding')) publish();
+    if (!failure && isCurrentRequest(request, 'decoding')) publish();
     else {
       URL.revokeObjectURL(url);
-      if (!cancelled && isCurrentRequest(request, 'decoding'))
+      if (failure !== 'cancelled' && isCurrentRequest(request, 'decoding'))
         failRequest(
           'The replacement audio could not be played. Try again.',
-          'Replacement audio was not playable',
+          'Replacement WAV decode ' + failure,
         );
     }
   }
-  request.discardCandidate = () => finish(false, true);
-  candidate.oncanplay = () => finish(true);
-  candidate.onerror = () => finish(false);
-  candidate.preload = 'auto';
-  candidate.src = url;
+  async function validateReplacement() {
+    let decoded;
+    try {
+      const bytes = await wav.arrayBuffer();
+      if (!request.discardCandidate) return;
+      // A one-frame context at Kokoro's native 24 kHz is enough to decode.
+      const decoder = new OfflineAudioContext(1, 1, 24_000);
+      decoded = await decoder.decodeAudioData(bytes);
+    } catch {
+      finish('failed');
+      return;
+    }
+    finish(decoded.length > 0 ? undefined : 'returned no samples');
+  }
+  request.discardCandidate = () => finish('cancelled');
+  void validateReplacement();
 }
 
 form.addEventListener('submit', (event) => {

@@ -304,6 +304,73 @@ it('preserves the old clip until a successfully generated replacement is ready',
   expect(app.get('#status').textContent).toBe('No new audio generated');
 });
 
+it.each(['success', 'invalid', 'cancelled'])(
+  'handles replacement WAV decode: %s, without waiting for native media preload',
+  async (outcome) => {
+    const app = await setup();
+    // Simulate a browser that never emits canplay for an offscreen probe.
+    const probe = vi.fn(function () {
+      this.removeAttribute = vi.fn();
+      this.load = vi.fn();
+    });
+    vi.stubGlobal('Audio', probe);
+    const result = Promise.withResolvers();
+    const decodeAudioData = vi.fn(() => result.promise);
+    vi.stubGlobal(
+      'OfflineAudioContext',
+      class {
+        decodeAudioData = decodeAudioData;
+      },
+    );
+
+    app.submit();
+    app.reply('worker-ready');
+    app.complete();
+    const priorMetadata = app.mediaSession.metadata;
+    app.input.value = 'Heart replacement';
+    app.voice.value = 'af_heart';
+    app.submit();
+    app.complete();
+    await vi.waitFor(() => expect(decodeAudioData).toHaveBeenCalledOnce());
+    expect(probe).not.toHaveBeenCalled();
+    expect(app.audio.getAttribute('src')).toBe('blob:first');
+    expect(app.transcriptText.textContent).toBe('First briefing');
+    expect(app.mediaSession.metadata).toBe(priorMetadata);
+    expect(app.revoke).not.toHaveBeenCalled();
+
+    if (outcome === 'cancelled') {
+      app.get('#cancel-generation').emit('click');
+      await vi.waitFor(() =>
+        expect(app.get('#status').textContent).toBe('Generation cancelled'),
+      );
+      result.resolve({ length: 2400 });
+      await Promise.resolve();
+      await Promise.resolve();
+    } else {
+      if (outcome === 'success') result.resolve({ length: 2400 });
+      else result.reject(new DOMException('Invalid WAV', 'EncodingError'));
+      await vi.waitFor(() =>
+        expect(app.generate.getAttribute('aria-disabled')).toBeNull(),
+      );
+    }
+    if (outcome === 'success') {
+      expect(app.audio.getAttribute('src')).toBe('blob:second');
+      expect(app.transcriptText.textContent).toBe('Heart replacement');
+      expect(app.mediaSession.metadata.artist).toBe('Heart · American English');
+      expect(app.mediaSession.metadata.artwork).toEqual(priorMetadata.artwork);
+      expect(app.revoke).toHaveBeenCalledExactlyOnceWith('blob:first');
+      expect(app.audio.play).not.toHaveBeenCalled();
+    } else {
+      expect(app.audio.getAttribute('src')).toBe('blob:first');
+      expect(app.transcriptText.textContent).toBe('First briefing');
+      expect(app.mediaSession.metadata).toBe(priorMetadata);
+      expect(app.revoke).toHaveBeenCalledExactlyOnceWith('blob:second');
+      if (outcome === 'invalid')
+        expect(app.get('#error').textContent).toContain('replacement audio');
+    }
+  },
+);
+
 it('keeps the title, narrator and playback if MediaMetadata rejects artwork', async () => {
   const app = await setup({ rejectArtwork: true });
   app.submit();
