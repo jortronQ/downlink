@@ -491,7 +491,7 @@ it('updates the persistent alert on each rejection, keeps focus and audio, and a
   const alert = app.get('#input-error');
   const status = app.get('#status');
   const messages = [];
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
     app.submit();
     expect(alert.textContent).toBe('');
     expect(app.generate.getAttribute('aria-disabled')).toBe('true');
@@ -512,8 +512,13 @@ it('updates the persistent alert on each rejection, keeps focus and audio, and a
     expect(app.generate.getAttribute('aria-disabled')).toBeNull();
     expect(app.document.activeElement).toBe(app.generate);
   }
-  expect(messages[0]).toContain('Shorten the text');
-  expect(messages[1]).toBe(messages[0]);
+  const guidance =
+    'This briefing is too long to generate in one go. Numbers and some words require extra processing. Shorten the text slightly and try again.';
+  expect(messages).toEqual(
+    [2, 3, 4, 5].map(
+      (number) => 'Submission ' + number + ' rejected. ' + guidance,
+    ),
+  );
   expect(app.input.getAttribute('aria-invalid')).toBe('true');
   expect(app.input.value).toBe('Number-heavy briefing');
   expect(app.audio.getAttribute('src')).toBe('blob:first');
@@ -537,6 +542,43 @@ it('updates the persistent alert on each rejection, keeps focus and audio, and a
   expect(app.audio.getAttribute('src')).toBe('blob:second');
   expect(app.input.getAttribute('aria-invalid')).toBeNull();
   expect(alert.textContent).toBe('');
+
+  const metadata = app.mediaSession.metadata;
+  app.input.value = 'Number-heavy briefing';
+  app.input.emit('input');
+  app.submit();
+  app.reply('input-rejected', {
+    inputTokens: { tokenCount: 531, tokenLimit: 512 },
+  });
+  expect(alert.textContent).toBe('Submission 7 rejected. ' + guidance);
+  expect(app.document.activeElement).toBe(app.generate);
+  expect(app.audio.getAttribute('src')).toBe('blob:second');
+  expect(app.transcriptText.textContent).toBe('Shorter briefing');
+  expect(app.mediaSession.metadata).toBe(metadata);
+  expect(app.workers).toHaveLength(1);
+});
+
+it('numbers accepted submissions across cancellation without announcing stale replies', async () => {
+  const app = await setup();
+  const alert = app.get('#input-error');
+  const tokenRejection = { inputTokens: { tokenCount: 531, tokenLimit: 512 } };
+  app.submit();
+  app.reply('worker-ready');
+  const cancelledWorker = app.workers[0];
+  app.get('#cancel-generation').emit('click');
+  await vi.waitFor(() =>
+    expect(app.get('#status').textContent).toBe('Generation cancelled'),
+  );
+  expect(alert.textContent).toBe('');
+
+  app.input.value = 'Replacement draft';
+  app.input.emit('input');
+  app.submit();
+  app.reply('worker-ready');
+  app.reply('input-rejected', tokenRejection, cancelledWorker);
+  expect(alert.textContent).toBe('');
+  app.reply('input-rejected', tokenRejection);
+  expect(alert.textContent).toMatch(/^Submission 2 rejected\./);
 });
 
 it('does not move focus or mark a newer draft invalid when an earlier submission is rejected', async () => {
@@ -885,6 +927,9 @@ it('preserves the accelerated clip and does not fall back on repeated token reje
     app.reply('input-rejected', {
       inputTokens: { tokenCount: 531, tokenLimit: 512 },
     });
+    expect(alert.textContent).toContain(
+      'Submission ' + (attempt + 2) + ' rejected.',
+    );
     expect(alert.textContent).toContain('Shorten the text');
     expect(app.get('#status').textContent).toBe('');
     expect(app.document.activeElement).toBe(app.generate);

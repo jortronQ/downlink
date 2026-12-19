@@ -101,6 +101,7 @@ let workerBackend;
 let workerModelReady = false;
 let workerRequest;
 let pendingBriefing;
+let submissionCount = 0;
 let clip;
 let timer;
 let deadline;
@@ -280,7 +281,8 @@ function recordInputTokens({ tokenCount, tokenLimit }) {
 function rejectSpeechInput(inputTokens) {
   recordInputTokens(inputTokens);
   record('Briefing rejected before inference');
-  const draftMatchesRequest = input.value.trim() === pendingBriefing.text;
+  const { text, submissionNumber } = pendingBriefing;
+  const draftMatchesRequest = input.value.trim() === text;
   // Clear progress before announcing the field error in its own live region.
   // Keep Generate focused and avoid issuing a second announcement.
   status.textContent = '';
@@ -290,6 +292,7 @@ function rejectSpeechInput(inputTokens) {
     input.setAttribute('aria-invalid', 'true');
   }
   inputError.textContent =
+    `Submission ${submissionNumber} rejected. ` +
     'This briefing is too long to generate in one go. Numbers and some words require extra processing. Shorten the text slightly and try again.';
 }
 
@@ -856,6 +859,7 @@ form.addEventListener('submit', (event) => {
   }
 
   pendingBriefing = {
+    submissionNumber: ++submissionCount,
     text,
     voice: narrator.id,
     narrator: narrator.label,
@@ -865,8 +869,7 @@ form.addEventListener('submit', (event) => {
         : compatibility,
   };
   error.textContent = '';
-  // Clear the persistent alert before each attempt so the same rejection can
-  // be inserted again when the asynchronous worker reply arrives (ARIA19).
+  // Clear the persistent live region before the next asynchronous reply (ARIA19).
   inputError.textContent = '';
   input.removeAttribute('aria-invalid');
   voice.disabled = true;
