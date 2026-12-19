@@ -1,13 +1,22 @@
 import './styles.css';
 import speechWorkerUrl from '../src/speech-worker.js?worker&url';
+import inferenceWorkerUrl from './inference-worker.js?worker&url';
 import { defaultNarrator, findNarrator, narrators } from '../src/narrators.js';
 import { resourceDelivery } from '../src/resource-timing.js';
 import { probeContext } from './capabilities.js';
 import { fixtures } from './fixtures.js';
+import { experimentModes, inferenceConfigurations } from './inference.js';
+import {
+  createPreparationDiagnostic,
+  createRecoveryStore,
+} from './recovery.js';
 import { createBenchmarkRunner, exportReport } from './runner.js';
+import { inspectWaveform } from './waveform.js';
 
 const form = document.querySelector('#benchmark');
 const settings = document.querySelector('#settings');
+const inference = document.querySelector('#inference');
+const experimentMode = document.querySelector('#experiment-mode');
 const fixtureSelect = document.querySelector('#fixture');
 const narratorSelect = document.querySelector('#narrator');
 const repetitions = document.querySelector('#repetitions');
@@ -24,6 +33,76 @@ let clipUrl;
 let batch;
 let capabilities;
 let probing = false;
+let workerUrl = new URL(speechWorkerUrl, location.href).href;
+let diagnosticState = 'idle';
+
+const prepareOnly = document.querySelector('#prepare-only');
+const diagnosticGenerate = document.querySelector('#diagnostic-generate');
+const diagnosticStop = document.querySelector('#diagnostic-stop');
+const diagnosticStatus = document.querySelector('#diagnostic-status');
+const recoveryJson = document.querySelector('#recovery-json');
+const recoveryStatus = document.querySelector('#recovery-status');
+const recoveryClear = document.querySelector('#recovery-clear');
+
+const recoveryStore = createRecoveryStore(
+  () => localStorage,
+  (record, durable) => {
+    document.querySelector('#recovery-panel').hidden = !record;
+    recoveryJson.value = record ? JSON.stringify(record, null, 2) : '';
+    recoveryStatus.textContent = !durable
+      ? 'Local storage could not be accessed or updated. The visible checkpoint may not survive a reload.'
+      : record?.status === 'interrupted'
+        ? 'An interrupted attempt was recovered. This does not confirm a crash. Nothing was restarted.'
+        : '';
+    if (record) {
+      const phase = record.next?.phase.replaceAll('-', ' ');
+      diagnosticStatus.textContent =
+        {
+          preparing: 'Preparing model: ' + phase,
+          ready:
+            'Model ready. You can generate one Heart short clip in this worker.',
+          generating: 'Generating Heart short: ' + phase,
+          completed: 'The diagnostic clip is ready to play.',
+          failed:
+            'The diagnostic failed. See the checkpoint for the last observed phase.',
+          stopped: 'The diagnostic was stopped.',
+          interrupted: '',
+        }[record.status] ?? '';
+    } else {
+      diagnosticStatus.textContent = '';
+    }
+  },
+);
+
+function updateDiagnosticControls() {
+  prepareOnly.disabled =
+    settings.disabled || probing || diagnosticState !== 'idle';
+  diagnosticGenerate.disabled = diagnosticState !== 'ready';
+  diagnosticStop.disabled = diagnosticState === 'idle';
+  recoveryClear.disabled = diagnosticState !== 'idle';
+}
+
+const diagnostic = createPreparationDiagnostic({
+  store: recoveryStore,
+  createWorker: (url) => new Worker(url, { type: 'module' }),
+  prepareAudio,
+  updateState(state) {
+    diagnosticState = state;
+    settings.disabled = state !== 'idle';
+    probe.disabled = state !== 'idle';
+    updateDiagnosticControls();
+  },
+});
+
+for (const [id, config] of Object.entries(inferenceConfigurations)) {
+  inference.add(new Option(config.label, id));
+}
+for (const [id, label] of Object.entries(experimentModes)) {
+  experimentMode.add(new Option(label, id));
+}
+inference.addEventListener('change', () => {
+  experimentMode.disabled = inference.value === 'q8-wasm';
+});
 
 for (const fixture of fixtures) {
   fixtureSelect.add(
@@ -82,10 +161,63 @@ function prepareAudio(wav, signal) {
 }
 
 const runner = createBenchmarkRunner({
-  createWorker: () => new Worker(speechWorkerUrl, { type: 'module' }),
+  createWorker: () => new Worker(workerUrl, { type: 'module' }),
   prepareAudio,
-  workerDelivery: (start) =>
-    resourceDelivery(new URL(speechWorkerUrl, location.href).href, start),
+  inspectWaveform,
+  workerDelivery: (start) => resourceDelivery(workerUrl, start),
+});
+
+prepareOnly.addEventListener('click', () => {
+  if (prepareOnly.disabled) return;
+  const url = new URL(inferenceWorkerUrl, location.href);
+  url.searchParams.set('configuration', inference.value);
+  url.searchParams.set('mode', 'recovery');
+  const { label, ...configuration } = inferenceConfigurations[inference.value];
+  runner.dispose(); // Do not keep a second model alive during the diagnostic.
+  clearAudio();
+  diagnostic.prepare(
+    {
+      attemptId: crypto.randomUUID(),
+      build: {
+        ...globalThis.__DOWNLINK_BENCHMARK_BUILD__,
+        harnessAsset: new URL(import.meta.url).pathname,
+        workerAsset: url.pathname,
+      },
+      configuration: { ...configuration, label },
+      cacheCondition: condition.value,
+      browser: { userAgent: navigator.userAgent, ...browserContext() },
+    },
+    url,
+  );
+});
+diagnosticGenerate.addEventListener('click', () =>
+  diagnostic.generate(
+    fixtures.find(({ id }) => id === 'short').text,
+    'af_heart',
+  ),
+);
+diagnosticStop.addEventListener('click', () => diagnostic.stop());
+recoveryClear.addEventListener('click', () => recoveryStore.clear());
+document.querySelector('#recovery-copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(recoveryJson.value);
+    recoveryStatus.textContent = 'Checkpoint copied.';
+  } catch {
+    recoveryJson.focus();
+    recoveryJson.select();
+    recoveryStatus.textContent =
+      'Use your browser’s Copy action to copy the selected checkpoint.';
+  }
+});
+document.querySelector('#recovery-export').addEventListener('click', () => {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(
+    new Blob([recoveryJson.value], { type: 'application/json' }),
+  );
+  link.href = url;
+  link.download = 'downlink-diagnostic-checkpoint.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 function appendRun(run) {
@@ -133,9 +265,24 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (settings.disabled || probing) return;
   const selectedCondition = condition.value;
-  const requestedRuns = Number(repetitions.value);
+  const { label, ...requestedInference } =
+    inferenceConfigurations[inference.value];
+  const experimental = requestedInference.backend === 'webgpu';
+  const mode = experimental ? experimentMode.value : 'timing';
+  const requestedRuns = mode === 'timing' ? Number(repetitions.value) : 1;
+  const nextWorkerUrl = new URL(
+    experimental ? inferenceWorkerUrl : speechWorkerUrl,
+    location.href,
+  );
+  if (experimental) {
+    nextWorkerUrl.searchParams.set('configuration', inference.value);
+    nextWorkerUrl.searchParams.set('mode', mode);
+  }
+  if (nextWorkerUrl.href !== workerUrl) runner.dispose();
+  workerUrl = nextWorkerUrl.href;
   settings.disabled = true;
   probe.disabled = true;
+  updateDiagnosticControls();
   stop.disabled = false;
   copy.disabled = true;
   document.querySelector('#copy-status').textContent = '';
@@ -149,7 +296,7 @@ form.addEventListener('submit', async (event) => {
       fixture: selectedFixture(),
       narrator: findNarrator(narratorSelect.value),
       repetitions: requestedRuns,
-      freshWorker: freshWorker.checked,
+      freshWorker: freshWorker.checked || mode !== 'timing',
       onRun(run) {
         if (run.status === 'completed' && run.index < requestedRuns) {
           status.textContent =
@@ -161,18 +308,13 @@ form.addEventListener('submit', async (event) => {
       build: {
         ...globalThis.__DOWNLINK_BENCHMARK_BUILD__,
         harnessAsset: new URL(import.meta.url).pathname,
-        workerAsset: new URL(speechWorkerUrl, location.href).pathname,
+        workerAsset: nextWorkerUrl.pathname,
       },
-      requestedInference: {
-        backend: 'wasm',
-        precision: 'q8',
-        threads: 1,
-        speed: 1,
-        model: 'onnx-community/Kokoro-82M-v1.0-ONNX',
-        requestedRevision: 'main',
-      },
-      measurement:
-        'Production worker timings and page audio readiness; no detailed profiling',
+      requestedInference,
+      mode,
+      measurement: experimental
+        ? label + ' · ' + experimentModes[mode]
+        : 'Production worker timings and page audio readiness; no detailed profiling',
       browser: { userAgent: navigator.userAgent, platform: navigator.platform },
       selectedCondition,
       started,
@@ -191,6 +333,7 @@ form.addEventListener('submit', async (event) => {
   } finally {
     settings.disabled = false;
     probe.disabled = false;
+    updateDiagnosticControls();
     stop.disabled = true;
   }
 });
@@ -226,6 +369,7 @@ probe.addEventListener('click', async () => {
   probing = true;
   settings.disabled = true;
   probe.disabled = true;
+  updateDiagnosticControls();
   status.textContent = 'Checking capabilities without loading a speech model…';
   try {
     capabilities = {
@@ -249,6 +393,7 @@ probe.addEventListener('click', async () => {
     probing = false;
     settings.disabled = false;
     probe.disabled = false;
+    updateDiagnosticControls();
   }
 });
 
@@ -273,6 +418,7 @@ stop.addEventListener('click', () => runner.stop());
 window.addEventListener('pagehide', (event) => {
   if (!event.persisted) {
     runner.dispose();
+    diagnostic.dispose();
     clearAudio();
   }
 });

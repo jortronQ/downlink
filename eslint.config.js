@@ -19,11 +19,17 @@ export default defineConfig([
       'benchmark/main.js',
       'benchmark/runner.js',
       'benchmark/capabilities.js',
+      'benchmark/recovery.js',
     ],
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ['src/speech-worker.js', 'benchmark/probe-worker.js'],
+    files: [
+      'src/speech-worker-core.js',
+      'src/speech-webgpu-worker.js',
+      'benchmark/inference-worker.js',
+      'benchmark/probe-worker.js',
+    ],
     languageOptions: { globals: globals.worker },
   },
 ]);

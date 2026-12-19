@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "version": "0.1.2",
+    "dependencies": {
+      "kokoro-js": "1.2.1",
+      "@huggingface/transformers": "3.8.1",
+      "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+      "phonemizer": "1.2.1"
+    },
+    "harnessAsset": "/downlink/assets/benchmark-COEpHClQ.js",
+    "workerAsset": "/downlink/assets/speech-worker-Cw8nueIN.js"
+  },
+  "requestedInference": {
+    "backend": "wasm",
+    "precision": "q8",
+    "threads": 1,
+    "speed": 1,
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "requestedRevision": "main",
+    "weightFile": "onnx/model_quantized.onnx",
+    "publishedWeightBytes": 92361116
+  },
+  "mode": "timing",
+  "measurement": "Production worker timings and page audio readiness; no detailed profiling",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "MacIntel"
+  },
+  "selectedCondition": "warm-cache-online",
+  "started": {
+    "time": "2026-12-11T09:13:04.713Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "ended": {
+    "time": "2026-12-11T09:13:53.439Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "fixture": {
+    "id": "near-limit",
+    "label": "Near-limit briefing",
+    "text": "Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting ready for the summer growing season. At the coast, volunteers have started their annual count of nesting shorebirds. And tonight, if the skies are clear, look west just after sunset for a chance to see Venus. Bring a light jacket if you plan to stay after dark.",
+    "characters": 342
+  },
+  "narrator": {
+    "id": "af_heart",
+    "label": "Heart · American English"
+  },
+  "repetitions": 1,
+  "freshWorker": true,
+  "runs": [
+    {
+      "index": 1,
+      "worker": "fresh",
+      "model": "prepared",
+      "stage": "playable",
+      "diagnostics": [
+        "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model_quantized.onnx present",
+        "config.json: read in 0.0 s; no resource timing available",
+        "tokenizer.json: read in 0.0 s; no resource timing available",
+        "tokenizer_config.json: read in 0.0 s; no resource timing available",
+        "onnx/model_quantized.onnx: read in 0.1 s; no resource timing available",
+        "Required model asset reads finished after 0.1 s",
+        "ONNX runtime module: network activity observed (0.0 s request time; 0.0 s response transfer window)",
+        "ONNX runtime WASM: network activity observed (0.0 s request time; 0.0 s response transfer window)",
+        "Model preparation total: 0.8 s",
+        "Remaining initialisation after asset reads: 0.7 s",
+        "Model Cache Storage (after preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model_quantized.onnx present",
+        "Narrator Cache Storage (before first use, Heart · American English): present",
+        "Narrator asset: no resource timing available",
+        "Narrator Cache Storage (after first use, Heart · American English): present"
+      ],
+      "workerStartupMs": 58,
+      "workerScriptDelivery": "network activity observed (0.0 s request time; 0.0 s response transfer window)",
+      "workerCapabilities": {
+        "wasm": true,
+        "simd": true,
+        "webGpuExposed": true
+      },
+      "modelPreparationMs": 800,
+      "backendEvidence": {
+        "event": "model-ready",
+        "source": "Production worker configured for q8 WASM; no operator-level trace"
+      },
+      "inputTokens": {
+        "tokenCount": 357,
+        "tokenLimit": 512
+      },
+      "generationMs": 47817.09999990463,
+      "audioSeconds": 21.1,
+      "realTimeFactor": 2.2662132701376603,
+      "submitToPlayableMs": 48714.90000009537,
+      "status": "completed",
+      "waveform": {
+        "samples": 506400,
+        "sampleRate": 24000,
+        "nonFinite": 0,
+        "outOfRange": 0,
+        "atFullScale": 0,
+        "peak": 0.6905943155288696,
+        "rms": 0.07314266511730956,
+        "quietSamples": 115051,
+        "longestQuietSeconds": 0.566625
+      }
+    }
+  ],
+  "owner": {
+    "device": "Apple M1 Pro (16 GB), macOS 26.6.2 (25G83), standalone Chrome 158.0.8127.109",
+    "observations": ""
+  },
+  "summary": {
+    "completed": 1,
+    "failed": 0,
+    "incomplete": 0,
+    "metrics": {
+      "workerStartupMs": {
+        "samples": 1,
+        "min": 58,
+        "median": 58,
+        "max": 58
+      },
+      "modelPreparationMs": {
+        "samples": 1,
+        "min": 800,
+        "median": 800,
+        "max": 800
+      },
+      "generationMs": {
+        "samples": 1,
+        "min": 47817.09999990463,
+        "median": 47817.09999990463,
+        "max": 47817.09999990463
+      },
+      "audioSeconds": {
+        "samples": 1,
+        "min": 21.1,
+        "median": 21.1,
+        "max": 21.1
+      },
+      "realTimeFactor": {
+        "samples": 1,
+        "min": 2.2662132701376603,
+        "median": 2.2662132701376603,
+        "max": 2.2662132701376603
+      },
+      "submitToPlayableMs": {
+        "samples": 1,
+        "min": 48714.90000009537,
+        "median": 48714.90000009537,
+        "max": 48714.90000009537
+      }
+    },
+    "freshWorker": {
+      "completed": 1,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 1,
+          "min": 58,
+          "median": 58,
+          "max": 58
+        },
+        "modelPreparationMs": {
+          "samples": 1,
+          "min": 800,
+          "median": 800,
+          "max": 800
+        },
+        "generationMs": {
+          "samples": 1,
+          "min": 47817.09999990463,
+          "median": 47817.09999990463,
+          "max": 47817.09999990463
+        },
+        "audioSeconds": {
+          "samples": 1,
+          "min": 21.1,
+          "median": 21.1,
+          "max": 21.1
+        },
+        "realTimeFactor": {
+          "samples": 1,
+          "min": 2.2662132701376603,
+          "median": 2.2662132701376603,
+          "max": 2.2662132701376603
+        },
+        "submitToPlayableMs": {
+          "samples": 1,
+          "min": 48714.90000009537,
+          "median": 48714.90000009537,
+          "max": 48714.90000009537
+        }
+      }
+    },
+    "liveWorker": {
+      "completed": 0,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "attemptId": "ffa8ccaf-02d3-4b1f-9ba9-d8e3209b84d3",
+  "build": {
+    "version": "0.1.2",
+    "dependencies": {
+      "kokoro-js": "1.2.1",
+      "@huggingface/transformers": "3.8.1",
+      "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+      "phonemizer": "1.2.1"
+    },
+    "harnessAsset": "/downlink/assets/benchmark-zQ-q5e9B.js",
+    "workerAsset": "/downlink/assets/inference-worker-COd7BkYu.js"
+  },
+  "configuration": {
+    "backend": "webgpu",
+    "precision": "fp32",
+    "threads": 1,
+    "speed": 1,
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "requestedRevision": "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    "weightFile": "onnx/model.onnx",
+    "publishedWeightBytes": 325532232,
+    "label": "fp32 WebGPU · CPU partitioning allowed"
+  },
+  "cacheCondition": "cold-assets-online",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.8127.86 Mobile/15E148 Safari/604.1",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "mode": "preparation-and-single-generation-untraced",
+  "status": "interrupted",
+  "startedAt": "2026-12-11T15:10:44.338Z",
+  "updatedAt": "2026-12-11T15:11:24.526Z",
+  "lastCompleted": {
+    "phase": "ort-device-created",
+    "time": "2026-12-11T15:11:24.526Z"
+  },
+  "next": {
+    "phase": "session-initialisation",
+    "time": "2026-12-11T15:11:24.526Z"
+  },
+  "weightCache": "not found",
+  "weightsReadAt": "2026-12-11T15:11:15.390Z",
+  "deviceLimits": {
+    "maxBufferSize": 715827880,
+    "maxStorageBufferBindingSize": 715827880
+  }
+}

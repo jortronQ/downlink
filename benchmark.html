@@ -11,12 +11,25 @@
     <main>
       <h1>Downlink speech benchmark</h1>
       <p>
-        Local development tool. Uses the production q8 WASM worker and does not
-        clear caches.
+        Local development tool. The default is the production q8 WASM control.
+        Experiments can fetch additional model weights and do not clear caches.
       </p>
       <form id="benchmark">
         <fieldset id="settings">
           <legend>Run settings</legend>
+          <label for="inference">Inference configuration</label>
+          <select id="inference"></select>
+          <label for="experiment-mode">WebGPU run mode</label>
+          <select
+            id="experiment-mode"
+            aria-describedby="experiment-hint"
+            disabled
+          ></select>
+          <p id="experiment-hint">
+            Diagnostic modes use one fresh-worker run. Timed WebGPU runs permit
+            CPU placement for unsupported operators; the harness never retries
+            on WASM.
+          </p>
           <label for="fixture">Fixture</label>
           <select id="fixture"></select>
           <p id="fixture-text"></p>
@@ -52,6 +65,36 @@
         <button type="button" id="probe">Check device capabilities</button>
       </div>
       <p id="status" role="status"></p>
+      <section aria-labelledby="diagnostic-heading">
+        <h2 id="diagnostic-heading">Preparation diagnostic</h2>
+        <p>
+          Uses the selected inference configuration in a new worker without GPU
+          profiling. It stops at model ready and saves local phase checkpoints.
+          These runs are not performance comparisons.
+        </p>
+        <div class="actions">
+          <button type="button" id="prepare-only">Prepare model only</button>
+          <button type="button" id="diagnostic-generate" disabled>
+            Generate Heart short once
+          </button>
+          <button type="button" id="diagnostic-stop" disabled>
+            End diagnostic
+          </button>
+        </div>
+        <p id="diagnostic-status" role="status"></p>
+        <div id="recovery-panel" hidden>
+          <label for="recovery-json">Diagnostic checkpoint (JSON)</label>
+          <textarea id="recovery-json" rows="8" readonly></textarea>
+          <div class="actions">
+            <button type="button" id="recovery-copy">Copy checkpoint</button>
+            <button type="button" id="recovery-export">
+              Export checkpoint
+            </button>
+            <button type="button" id="recovery-clear">Clear checkpoint</button>
+          </div>
+        </div>
+        <p id="recovery-status" role="status"></p>
+      </section>
       <h2>Results</h2>
       <ol id="runs"></ol>
       <details id="capabilities" hidden>
