@@ -52,7 +52,8 @@ For work shared by ChatGPT, Codex and the owner, see the [collaboration pilot](.
 1. Check for an existing issue before opening one. Record the objective, scope, requirements, acceptance criteria and dependencies, and assign the appropriate labels and release milestone. Keep the detailed backlog in GitHub, not in this guide.
 2. Link pull requests to the issues they address and use `Closes #N` only when the issue is fully resolved. Record manual results on the relevant issue, including the build, browser, OS and assistive technology versions where applicable. Prioritise Chrome on iPhone, then Safari on iPhone, then desktop Chrome, Safari and Firefox. Only count iPhone checks as complete once the owner verifies them.
 3. Before a release, review the milestone, the automated checks, the production-build checks and the required manual evidence. Distinguish release-blocking defects from broader verification: keep non-blocking gaps visible and carry them forward as needed without holding up development of later milestones.
-4. With the owner's authorisation, tag the intended commit using three-component semantic versioning (`vMAJOR.MINOR.PATCH`), publish GitHub release notes with the changes, validation and known limitations, and close the milestone when the release is published. Publishing a GitHub release does not deploy Pages; deployment follows the existing `main` workflow below.
+4. Prepare the version metadata, [changelog](./CHANGELOG.md) and draft release notes on the feature branch. Open a draft pull request to protected `main` and request technical review of the exact head SHA. Wait for passing checks and explicit owner approval of that SHA before merging. Merging into `main` triggers Pages deployment; the approval must cover both.
+5. Verify the Pages deployment from the intended `main` commit. With separate owner authorisation, tag that commit using three-component semantic versioning (`vMAJOR.MINOR.PATCH`), publish the GitHub release notes with changes, validation and known limitations, and close the milestone once outstanding issues have an agreed disposition. Publishing a GitHub release does not deploy Pages.
 
 ## Automated checks and production preview
 
@@ -165,9 +166,9 @@ The [four-narrator q8 WASM baseline](./benchmark-results/README.md#four-narrator
 
 ## Deploy to GitHub Pages
 
-1. Use `jortronQ/downlink` on GitHub (create it if needed). Use a public repository or a GitHub plan that supports Pages for the repository's visibility. In **Settings → Pages**, select **GitHub Actions** as the source.
-2. Commit the project, then set the local remote with `git remote add origin https://github.com/jortronQ/downlink.git` if it is not already configured. Push with `git push -u origin main`. The workflow checks and builds the app, uploads `dist`, and deploys it. You can also run **Check and deploy Downlink** from the **Actions** tab on `main`. Pull requests run checks only.
-3. Open [https://jortronq.github.io/downlink/](https://jortronq.github.io/downlink/) from the deployment summary. No custom secrets or additional services are required. If you rename the repository, update the Vite base to match.
+The [Pages workflow](./.github/workflows/pages.yml) runs checks on pull requests without deploying. Do not push directly to protected `main`; follow the [issue and release workflow](#issue-and-release-workflow). Once an approved pull request is merged, the `main` workflow runs the checks, builds and uploads `dist`, and deploys it to Pages. Manually running **Check and deploy Downlink** on `main` also deploys, so only do that with explicit owner authorisation.
+
+Check the deployment summary for the intended commit and verify the production site at [https://jortronq.github.io/downlink/](https://jortronq.github.io/downlink/).
 
 ## Speech implementation
 
