@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 56">
+  <style>
+    svg { color: #000; }
+    @media (prefers-color-scheme: dark) { svg { color: #fff; } }
+  </style>
+  <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="6.4" transform="translate(5)">
+    <path d="M7 44 V19 Q7 12 14 12 H19 C30 12 36 18 36 28 S30 44 19 44 Z" />
+    <path d="M58 21 C65 21 70 26 70 33 S65 45 58 45 S46 40 46 33 S51 21 58 21 Z" transform="translate(-0.5)" />
+    <path d="M80 22 L85.5 41 Q87 46 90 44 Q92 43 93 39 L98 25 L103 39 Q104 43 106 44 Q109 46 110.5 41 L116 22" transform="translate(-3)" />
+    <path d="M126 44 V22 M126 31 C126 25 130.5 21 136 21 C142 21 146 25 146 31 V44" transform="translate(-4)" />
+    <path d="M153 12 V44" />
+    <path d="M172 22 V44 M172 12 h.01" transform="translate(-7.5)" />
+    <path d="M126 44 V22 M126 31 C126 25 130.5 21 136 21 C142 21 146 25 146 31 V44" transform="translate(49.5)" />
+    <path d="M219 12 V44 M237 22 Q231 31 219 37 M227 32 Q232 36 238 44" transform="translate(-12.5)" />
+  </g>
+</svg>

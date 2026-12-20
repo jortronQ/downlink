@@ -1,0 +1,74 @@
+:root {
+  color-scheme: light dark;
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+}
+
+body {
+  margin: 1rem;
+}
+
+main {
+  max-width: 44rem;
+  margin: auto;
+}
+
+fieldset {
+  min-width: 0;
+}
+
+label {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+select,
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button,
+select,
+input[type='text'] {
+  min-height: 44px;
+}
+
+button {
+  padding-inline: 0.75rem;
+}
+
+input,
+textarea,
+select,
+audio {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+textarea,
+input[type='text'] {
+  display: block;
+  width: 100%;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

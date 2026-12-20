@@ -14,14 +14,37 @@
     />
     <meta name="referrer" content="no-referrer" />
     <title>Downlink — Your personal audio briefing</title>
+    <link
+      rel="icon"
+      href="/src/assets/brand/favicon.ico?no-inline"
+      sizes="16x16 32x32 48x48"
+    />
+    <link
+      rel="icon"
+      href="/src/assets/brand/favicon.svg?no-inline"
+      type="image/svg+xml"
+      sizes="any"
+    />
+    <link
+      rel="apple-touch-icon"
+      href="/src/assets/brand/apple-touch-icon.png?no-inline"
+      sizes="180x180"
+    />
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
     <div class="shell">
       <header class="masthead">
-        <span class="brand"
-          ><span class="signal-mark" aria-hidden="true"></span>Downlink</span
-        >
+        <div class="brand">
+          <img
+            class="brand-lockup"
+            src="/src/assets/brand/lockup.svg?no-inline"
+            width="173"
+            height="28"
+            alt="Downlink"
+          />
+          <span class="brand-text">Downlink</span>
+        </div>
         <span class="privacy-label">On-device audio</span>
       </header>
 
@@ -60,23 +83,22 @@
                 spellcheck="false"
                 autocorrect="off"
                 autocomplete="off"
-                aria-describedby="text-count"
+                aria-describedby="text-count input-error"
               >
 Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting ready for the summer growing season. At the coast, volunteers have started their annual count of nesting shorebirds. And tonight, if the skies are clear, look west just after sunset for a chance to see Venus.</textarea>
               <p class="hint" id="text-limit">Up to 350 characters.</p>
+              <p id="input-error" aria-live="assertive" aria-atomic="true"></p>
 
               <div class="actions">
                 <div class="voice-field">
                   <label for="voice">Narrator</label>
-                  <select id="voice">
-                    <option value="bf_isabella">
-                      Isabella · British English
-                    </option>
-                    <option value="af_heart">Heart · American English</option>
-                  </select>
+                  <select id="voice"></select>
                 </div>
                 <button type="submit" id="generate">Generate audio</button>
               </div>
+              <button type="button" id="cancel-generation" hidden>
+                Cancel generation
+              </button>
             </form>
           </section>
 
@@ -219,6 +241,53 @@ Good morning. Here is your Downlink briefing. In Brisbane, gardeners are getting
           </section>
         </div>
 
+        <p
+          id="inference-notice"
+          class="subtle"
+          role="status"
+          aria-atomic="true"
+        ></p>
+        <details class="diagnostics">
+          <summary>Settings</summary>
+          <label for="inference-preference">Speech inference</label>
+          <select
+            id="inference-preference"
+            aria-describedby="inference-support"
+          >
+            <option value="compatibility">Compatibility</option>
+            <option value="accelerated" id="accelerated-option" disabled>
+              Accelerated (experimental)
+            </option>
+          </select>
+          <p class="hint" id="inference-support">
+            Acceleration requires a supported desktop browser and GPU.
+            Compatibility uses single-threaded WASM.
+          </p>
+        </details>
+        <dialog
+          id="acceleration-consent"
+          aria-labelledby="acceleration-title"
+          aria-describedby="acceleration-size"
+        >
+          <div class="inference-consent-content">
+            <h2 id="acceleration-title">
+              Download the accelerated speech model?
+            </h2>
+            <p id="acceleration-size">
+              The accelerated model may download approximately 326 MB of
+              weights. Speech is still generated on this device.
+            </p>
+            <button type="button" id="acceleration-decline">
+              Use Compatibility this time
+            </button>
+            <button type="button" id="acceleration-download">
+              Download and generate
+            </button>
+            <button type="button" id="acceleration-cancel" autofocus>
+              Cancel
+            </button>
+          </div>
+        </dialog>
         <details class="diagnostics">
           <summary>Diagnostic log</summary>
           <p id="log-empty" class="subtle">No generation activity yet.</p>

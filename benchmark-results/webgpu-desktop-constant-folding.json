@@ -1,0 +1,932 @@
+{
+  "schemaVersion": 1,
+  "study": "desktop cached fp32, selective constant folding",
+  "optimizerAudit": [
+    {
+      "index": 0,
+      "fold": "default",
+      "audit": true,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 2556.199999809265,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 0,
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+
+      ],
+      "nativeAudit": {
+        "constantFoldingLines": 2,
+        "allTransformerLines": 60,
+        "excerpts": [
+          "Level1_RuleBasedTransformer modified: 0 with status: OK",
+          "ConstantFolding modified: 0 with status: OK",
+          "Level1_RuleBasedTransformer modified: 0 with status: OK",
+          "ConstantFolding modified: 0 with status: OK",
+          "RemoveDuplicateCastTransformer modified: 0 with status: OK"
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "fold": "off",
+      "audit": true,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 2340.5,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 0,
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+
+      ],
+      "nativeAudit": {
+        "constantFoldingLines": 0,
+        "allTransformerLines": 58,
+        "excerpts": [
+          "Level1_RuleBasedTransformer modified: 0 with status: OK",
+          "Level1_RuleBasedTransformer modified: 0 with status: OK",
+          "RemoveDuplicateCastTransformer modified: 0 with status: OK"
+        ]
+      }
+    }
+  ],
+  "comparisonTrials": [
+    {
+      "index": 1,
+      "fold": "default",
+      "audit": false,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 1360.4000000953674,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 24,
+      "processRssKiB": {
+        "baseline": {
+          "phase": "other",
+          "rendererKiB": 110992,
+          "gpuKiB": 100912
+        },
+        "preparationPeakRenderer": 1328352,
+        "preparationPeakGpu": 122720
+      },
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+        {
+          "fixture": "short",
+          "warmup": true,
+          "generationMs": 1662.1999998092651,
+          "seconds": 6.5,
+          "rtf": 0.2557230768937331,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1433.7000002861023,
+          "seconds": 6.5,
+          "rtf": 0.2205692308132465,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1394.7999997138977,
+          "seconds": 6.5,
+          "rtf": 0.21458461534059967,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": true,
+          "generationMs": 4447.5,
+          "seconds": 21.075,
+          "rtf": 0.2110320284697509,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4440.60000038147,
+          "seconds": 21.075,
+          "rtf": 0.21070462635262016,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4875.5,
+          "seconds": 21.075,
+          "rtf": 0.23134045077105575,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "fold": "off",
+      "audit": false,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 877.1999998092651,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 16,
+      "processRssKiB": {
+        "baseline": {
+          "phase": "other",
+          "rendererKiB": 112000,
+          "gpuKiB": 102656
+        },
+        "preparationPeakRenderer": 1957088,
+        "preparationPeakGpu": 176912
+      },
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+        {
+          "fixture": "short",
+          "warmup": true,
+          "generationMs": 1523.8000001907349,
+          "seconds": 6.5,
+          "rtf": 0.23443076926011305,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1410.1999998092651,
+          "seconds": 6.5,
+          "rtf": 0.21695384612450233,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1371.1999998092651,
+          "seconds": 6.5,
+          "rtf": 0.21095384612450235,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": true,
+          "generationMs": 4512,
+          "seconds": 21.075,
+          "rtf": 0.21409252669039144,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4706.099999904633,
+          "seconds": 21.075,
+          "rtf": 0.22330249109867772,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4605.099999904633,
+          "seconds": 21.075,
+          "rtf": 0.2185100830322483,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "fold": "off",
+      "audit": false,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 839.8999996185303,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 14,
+      "processRssKiB": {
+        "baseline": {
+          "phase": "other",
+          "rendererKiB": 111136,
+          "gpuKiB": 101920
+        },
+        "preparationPeakRenderer": 1628352,
+        "preparationPeakGpu": 153632
+      },
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+        {
+          "fixture": "short",
+          "warmup": true,
+          "generationMs": 1523.5999999046326,
+          "seconds": 6.5,
+          "rtf": 0.2343999999853281,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1420.4000000953674,
+          "seconds": 6.5,
+          "rtf": 0.21852307693774883,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1377.9000000953674,
+          "seconds": 6.5,
+          "rtf": 0.21198461539928729,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": true,
+          "generationMs": 5056.599999904633,
+          "seconds": 21.075,
+          "rtf": 0.23993357057673226,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4504.5,
+          "seconds": 21.075,
+          "rtf": 0.21373665480427048,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4431.200000286102,
+          "seconds": 21.075,
+          "rtf": 0.21025860025082335,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "fold": "default",
+      "audit": false,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 861.3000001907349,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 15,
+      "processRssKiB": {
+        "baseline": {
+          "phase": "other",
+          "rendererKiB": 111056,
+          "gpuKiB": 101296
+        },
+        "preparationPeakRenderer": 1660000,
+        "preparationPeakGpu": 165200
+      },
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+        {
+          "fixture": "short",
+          "warmup": true,
+          "generationMs": 1503.5,
+          "seconds": 6.5,
+          "rtf": 0.23130769230769233,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1403.2999997138977,
+          "seconds": 6.5,
+          "rtf": 0.21589230764829195,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1387.5999999046326,
+          "seconds": 6.5,
+          "rtf": 0.2134769230622512,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": true,
+          "generationMs": 4350.099999904633,
+          "seconds": 21.075,
+          "rtf": 0.20641043890413438,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4422.700000286102,
+          "seconds": 21.075,
+          "rtf": 0.20985527877988625,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4625.800000190735,
+          "seconds": 21.075,
+          "rtf": 0.21949228945151766,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "fold": "default",
+      "audit": false,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 863.5,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 15,
+      "processRssKiB": {
+        "baseline": {
+          "phase": "other",
+          "rendererKiB": 111152,
+          "gpuKiB": 111344
+        },
+        "preparationPeakRenderer": 1954880,
+        "preparationPeakGpu": 172640
+      },
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+        {
+          "fixture": "short",
+          "warmup": true,
+          "generationMs": 1805.3000001907349,
+          "seconds": 6.5,
+          "rtf": 0.27773846156780535,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1430.5999999046326,
+          "seconds": 6.5,
+          "rtf": 0.2200923076776358,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1399.3000001907349,
+          "seconds": 6.5,
+          "rtf": 0.21527692310626692,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": true,
+          "generationMs": 4433.599999904633,
+          "seconds": 21.075,
+          "rtf": 0.21037247923628152,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4557.400000095367,
+          "seconds": 21.075,
+          "rtf": 0.21624673784556905,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4515.699999809265,
+          "seconds": 21.075,
+          "rtf": 0.21426809014516088,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "fold": "off",
+      "audit": false,
+      "asset": "inference-worker-D6ETxtvw.js",
+      "preparationMs": 860.6999998092651,
+      "allocationRequests": {
+        "requestedBytes": 647338624,
+        "requestedCount": 966,
+        "maxSingleBytes": 16777216
+      },
+      "sampleCount": 15,
+      "processRssKiB": {
+        "baseline": {
+          "phase": "other",
+          "rendererKiB": 111424,
+          "gpuKiB": 101440
+        },
+        "preparationPeakRenderer": 1594192,
+        "preparationPeakGpu": 156864
+      },
+      "cache": "Model Cache Storage (before preparation): config.json present; tokenizer.json present; tokenizer_config.json present; onnx/model.onnx present",
+      "runs": [
+        {
+          "fixture": "short",
+          "warmup": true,
+          "generationMs": 1514,
+          "seconds": 6.5,
+          "rtf": 0.23292307692307693,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1421.1000003814697,
+          "seconds": 6.5,
+          "rtf": 0.21863076928945688,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "short",
+          "warmup": false,
+          "generationMs": 1389.1999998092651,
+          "seconds": 6.5,
+          "rtf": 0.2137230768937331,
+          "tokens": 110,
+          "sha256": "05b6f6b431e1932f78a1e86c09814d24fbe1d5277793ed1200abd43e7a4286fb",
+          "waveform": {
+            "samples": 156000,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.5491935014724731,
+            "rms": 0.0730429130721915,
+            "quietSamples": 40926,
+            "longestQuietSeconds": 0.4244583333333333
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": true,
+          "generationMs": 4499.900000095367,
+          "seconds": 21.075,
+          "rtf": 0.2135183867186414,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4420,
+          "seconds": 21.075,
+          "rtf": 0.20972716488730725,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        },
+        {
+          "fixture": "near-limit",
+          "warmup": false,
+          "generationMs": 4415.200000286102,
+          "seconds": 21.075,
+          "rtf": 0.20949940689376523,
+          "tokens": 357,
+          "sha256": "af353179bf08f973f82087d08cce772c3d068709f567de9ef35cbee2b6bf700a",
+          "waveform": {
+            "samples": 505800,
+            "sampleRate": 24000,
+            "nonFinite": 0,
+            "outOfRange": 0,
+            "atFullScale": 0,
+            "peak": 0.724494218826294,
+            "rms": 0.07648293701101791,
+            "quietSamples": 113234,
+            "longestQuietSeconds": 0.5409166666666667
+          }
+        }
+      ]
+    }
+  ]
+}

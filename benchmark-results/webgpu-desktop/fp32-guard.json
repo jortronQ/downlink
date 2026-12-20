@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "build": {
+    "version": "0.1.2",
+    "dependencies": {
+      "kokoro-js": "1.2.1",
+      "@huggingface/transformers": "3.8.1",
+      "onnxruntime-web": "1.22.0-dev.20250409-89f8206ba4",
+      "phonemizer": "1.2.1"
+    },
+    "harnessAsset": "/downlink/assets/benchmark-COEpHClQ.js",
+    "workerAsset": "/downlink/assets/inference-worker-IMlWSfzW.js"
+  },
+  "requestedInference": {
+    "backend": "webgpu",
+    "precision": "fp32",
+    "threads": 1,
+    "speed": 1,
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "requestedRevision": "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    "weightFile": "onnx/model.onnx",
+    "publishedWeightBytes": 325532232
+  },
+  "mode": "timing",
+  "measurement": "fp32 WebGPU · CPU partitioning allowed · Comparison timing (no GPU trace)",
+  "browser": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+    "platform": "MacIntel"
+  },
+  "selectedCondition": "warm-cache-online",
+  "started": {
+    "time": "2026-12-11T09:16:38.317Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "ended": {
+    "time": "2026-12-11T09:16:38.367Z",
+    "onlineHint": true,
+    "visibility": "visible",
+    "secureContext": true,
+    "crossOriginIsolated": false
+  },
+  "fixture": {
+    "id": "numbers",
+    "label": "Number-heavy briefing",
+    "text": "At 07:45 on 12 June 2026, bus 314 ran 8 minutes late. The rainfall gauge showed 12.75 millimetres. Of 1,204 survey responses, 63.5 percent supported option 2. Call 07 5550 0123 before 17:30 and quote reference 90817264. The last word is lighthouse.",
+    "characters": 248
+  },
+  "narrator": {
+    "id": "af_heart",
+    "label": "Heart · American English"
+  },
+  "repetitions": 1,
+  "freshWorker": false,
+  "runs": [
+    {
+      "index": 1,
+      "worker": "live",
+      "model": "reused",
+      "stage": "input-validation",
+      "diagnostics": [
+        "Reusing narrator data in the live worker: Heart · American English"
+      ],
+      "backendEvidence": {
+        "event": "model-reused",
+        "source": "WebGPU requested; ORT may place unsupported nodes on CPU"
+      },
+      "inputTokens": {
+        "tokenCount": 531,
+        "tokenLimit": 512
+      },
+      "failure": "input-too-long",
+      "status": "failed"
+    }
+  ],
+  "owner": {
+    "device": "Apple M1 Pro (16 GB), macOS 26.6.2 (25G83), standalone Chrome 158.0.8127.109",
+    "observations": ""
+  },
+  "summary": {
+    "completed": 0,
+    "failed": 1,
+    "incomplete": 0,
+    "metrics": {
+      "workerStartupMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "modelPreparationMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "generationMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "audioSeconds": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "realTimeFactor": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      },
+      "submitToPlayableMs": {
+        "samples": 0,
+        "min": null,
+        "median": null,
+        "max": null
+      }
+    },
+    "freshWorker": {
+      "completed": 0,
+      "failed": 0,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    },
+    "liveWorker": {
+      "completed": 0,
+      "failed": 1,
+      "incomplete": 0,
+      "metrics": {
+        "workerStartupMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "modelPreparationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "generationMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "audioSeconds": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "realTimeFactor": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        },
+        "submitToPlayableMs": {
+          "samples": 0,
+          "min": null,
+          "median": null,
+          "max": null
+        }
+      }
+    }
+  }
+}

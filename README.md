@@ -8,13 +8,15 @@ Downlink turns short written briefings into natural-sounding audio in your brows
 
 ## Features
 
-- Two English narrators: Isabella (British English, default) and Heart (American English).
+- Four English narrators: Isabella (British English, default), Heart (American English), Onyx (American English) and Daniel (British English).
 - A Listening Deck with play and pause, a seek slider, 15-second skips and adjustable playback speed. If the custom player cannot start, Downlink shows the browser’s native controls instead.
 - A collapsible transcript that matches the clip, even if you edit the draft while or after generating it.
 
 ## Browser requirements
 
 Downlink targets Chrome and Safari on iOS, and Chrome, Safari and Firefox on desktop. It requires module workers, WebAssembly SIMD and native WAV playback. It does not require WebGPU.
+
+**Settings → Speech inference** defaults to **Compatibility**. Supported desktops can opt into **Accelerated (experimental)**, which may require a separate 326 MB model download. iPhone uses Compatibility. Both options generate speech locally.
 
 ## Run locally
 
@@ -30,10 +32,14 @@ Open [http://localhost:5173/downlink/](http://localhost:5173/downlink/).
 ## Use Downlink
 
 1. In the **Briefing Studio**, edit the sample or paste a short English briefing of up to 350 characters.
-2. Choose a narrator and select **Generate audio**. First use may need an internet connection to download public speech assets. Generation can take a minute or more on a phone; keep Downlink in the foreground on iPhone.
+2. Choose a narrator and select **Generate audio**. Downlink loads each narrator's voice data on first use; this and the initial model load may need an internet connection. Generation can take a minute or more on a phone; keep Downlink in the foreground on iPhone.
 3. In the **Listening Deck**, select **Play audio** to listen or expand **Transcript** to read the text used for the clip.
 
-Starting another generation replaces the current clip. The selected playback speed carries over to new clips, but closing or reloading the page discards the clip and resets playback speed. If a briefing with dense text (such as a long run of numbers) sounds cut off, try a shorter version. For troubleshooting, expand **Diagnostic log** after selecting **Generate audio**.
+Starting another generation leaves the current clip, transcript and narrator details available until the replacement is ready to play. A briefing with dense text, such as a long run of numbers, can be too long to speak in one go even under 350 characters. If Downlink asks you to shorten it, your draft and any previous audio remain available. The selected playback speed carries over to new clips, but closing or reloading the page discards the clip and resets playback speed. For troubleshooting, expand **Diagnostic log** after selecting **Generate audio**.
+
+## Brand reference
+
+See the [brand reference](./BRAND.md) for the approved assets, usage, and local preview.
 
 ## Development and licence
 

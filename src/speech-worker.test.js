@@ -24,6 +24,26 @@ const briefing = {
   data: { text: 'This is a private briefing.', voice: 'bf_isabella' },
 };
 
+function mockSpeechModel(tokenCount = () => 20) {
+  const wav = new ArrayBuffer(64);
+  const infer = vi.fn().mockResolvedValue({
+    audio: new Float32Array(24000),
+    sampling_rate: 24000,
+    toWav: () => wav,
+  });
+  const loaded = {
+    tokenizer: vi.fn((text) => ({
+      input_ids: { dims: [1, tokenCount(text)] },
+    })),
+    generate: vi.fn(async function (text, options) {
+      const { input_ids } = this.tokenizer(text, { truncation: true });
+      return infer(input_ids, options);
+    }),
+  };
+  KokoroTTS.from_pretrained.mockResolvedValue(loaded);
+  return { loaded, infer, wav };
+}
+
 beforeEach(async () => {
   vi.resetModules();
   vi.resetAllMocks();
@@ -41,15 +61,31 @@ afterEach(() => {
 });
 
 describe('speech worker', () => {
+  it('prepares without synthesising and reuses the model for diagnostic generation', async () => {
+    const { startSpeechWorker } = await import('./speech-worker-core.js');
+    const checkpoint = vi.fn().mockResolvedValue(undefined);
+    const { infer } = mockSpeechModel();
+    startSpeechWorker({ checkpoint });
+    const [, request] = addEventListener.mock.calls
+      .filter(([event]) => event === 'message')
+      .at(-1);
+
+    await request({ data: { type: 'prepare-only' } });
+    expect(postMessage).toHaveBeenCalledWith({ type: 'model-ready' });
+    expect(infer).not.toHaveBeenCalled();
+    await request({ data: { ...briefing.data, type: 'diagnostic-generate' } });
+    expect(KokoroTTS.from_pretrained).toHaveBeenCalledTimes(1);
+    expect(infer).toHaveBeenCalledTimes(1);
+    expect(postMessage).toHaveBeenCalledWith({ type: 'model-reused' });
+    expect(checkpoint).toHaveBeenCalledWith(
+      'synthesis-returned',
+      'wav-encoding',
+    );
+  });
+
   it('uses one q8 WASM model, ignores overlapping requests and transfers the generated WAV', async () => {
     const [, generate] = addEventListener.mock.calls[0];
-    const wav = new ArrayBuffer(64);
-    const synthesise = vi.fn().mockResolvedValue({
-      audio: new Float32Array(24000),
-      sampling_rate: 24000,
-      toWav: () => wav,
-    });
-    KokoroTTS.from_pretrained.mockResolvedValue({ generate: synthesise });
+    const { loaded, wav } = mockSpeechModel();
 
     await Promise.all([generate(briefing), generate(briefing)]);
     await generate({ data: { ...briefing.data, voice: 'af_heart' } });
@@ -58,8 +94,8 @@ describe('speech worker', () => {
       'onnx-community/Kokoro-82M-v1.0-ONNX',
       { device: 'wasm', dtype: 'q8', progress_callback: expect.any(Function) },
     );
-    expect(synthesise).toHaveBeenCalledTimes(2);
-    expect(synthesise).toHaveBeenLastCalledWith(briefing.data.text, {
+    expect(loaded.generate).toHaveBeenCalledTimes(2);
+    expect(loaded.generate).toHaveBeenLastCalledWith(briefing.data.text, {
       voice: 'af_heart',
     });
     expect(postMessage).toHaveBeenCalledWith({ type: 'model-reused' });
@@ -73,13 +109,7 @@ describe('speech worker', () => {
     const [, generate] = addEventListener.mock.calls[0];
     const match = vi.fn().mockResolvedValue({});
     vi.stubGlobal('caches', { match });
-    KokoroTTS.from_pretrained.mockResolvedValue({
-      generate: vi.fn().mockResolvedValue({
-        audio: new Float32Array(24000),
-        sampling_rate: 24000,
-        toWav: () => new ArrayBuffer(64),
-      }),
-    });
+    mockSpeechModel();
 
     await generate(briefing);
 
@@ -100,6 +130,50 @@ describe('speech worker', () => {
     expect(postMessage).toHaveBeenCalledWith({
       type: 'diagnostic',
       message: 'Narrator asset: no resource timing available',
+    });
+  });
+
+  it('checks narrator caches only on first use and keeps one model across narrator switches', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const match = vi.fn().mockResolvedValue({});
+    vi.stubGlobal('caches', { match });
+    const { infer } = mockSpeechModel();
+
+    for (const voice of ['am_onyx', 'bm_daniel', 'am_onyx']) {
+      await generate({ data: { ...briefing.data, voice } });
+    }
+    expect(KokoroTTS.from_pretrained).toHaveBeenCalledOnce();
+    expect(infer.mock.calls.map(([, { voice }]) => voice)).toEqual([
+      'am_onyx',
+      'bm_daniel',
+      'am_onyx',
+    ]);
+    const checked = match.mock.calls
+      .filter(([, { cacheName }]) => cacheName === 'kokoro-voices')
+      .map(([url]) => url.split('/').at(-1));
+    expect(checked).toEqual([
+      'am_onyx.bin',
+      'am_onyx.bin',
+      'bm_daniel.bin',
+      'bm_daniel.bin',
+    ]);
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'diagnostic',
+      message:
+        'Reusing narrator data in the live worker: Onyx · American English',
+    });
+  });
+
+  it('rejects unknown narrator IDs before loading the model or checking caches', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const match = vi.fn();
+    vi.stubGlobal('caches', { match });
+    await generate({ data: { ...briefing.data, voice: 'af_bella' } });
+    expect(KokoroTTS.from_pretrained).not.toHaveBeenCalled();
+    expect(match).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'failed',
+      stage: 'invalid-narrator',
     });
   });
 
@@ -183,9 +257,8 @@ describe('speech worker', () => {
 
   it('reports a generation failure without including upstream details or briefing text', async () => {
     const [, generate] = addEventListener.mock.calls[0];
-    KokoroTTS.from_pretrained.mockResolvedValue({
-      generate: vi.fn().mockRejectedValue(new Error(briefing.data.text)),
-    });
+    const { infer } = mockSpeechModel();
+    infer.mockRejectedValue(new Error(briefing.data.text));
 
     await generate(briefing);
 
@@ -195,6 +268,37 @@ describe('speech worker', () => {
     });
     expect(JSON.stringify(postMessage.mock.calls)).not.toContain(
       briefing.data.text,
+    );
+  });
+
+  it('rejects over-budget input before inference and accepts an edited retry in the same worker', async () => {
+    const [, generate] = addEventListener.mock.calls[0];
+    const { infer, wav } = mockSpeechModel((text) =>
+      text === briefing.data.text ? 531 : 512,
+    );
+    await generate(briefing);
+    expect(infer).not.toHaveBeenCalled();
+    expect(postMessage).toHaveBeenLastCalledWith({
+      type: 'input-rejected',
+      inputTokens: { tokenCount: 531, tokenLimit: 512 },
+    });
+    expect(JSON.stringify(postMessage.mock.calls)).not.toContain(
+      briefing.data.text,
+    );
+
+    await generate({ data: { ...briefing.data, text: 'Shorter.' } });
+    expect(KokoroTTS.from_pretrained).toHaveBeenCalledOnce();
+    expect(infer).toHaveBeenCalledExactlyOnceWith(
+      { dims: [1, 512] },
+      { voice: briefing.data.voice },
+    );
+    expect(postMessage).toHaveBeenCalledWith({
+      type: 'input-accepted',
+      inputTokens: { tokenCount: 512, tokenLimit: 512 },
+    });
+    expect(postMessage).toHaveBeenLastCalledWith(
+      { type: 'complete', wav, seconds: 1, elapsed: expect.any(Number) },
+      [wav],
     );
   });
 });
