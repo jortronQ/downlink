@@ -1,0 +1,4 @@
+esbuild@0.28.2 postinstall node_modules/esbuild node install.js
+onnxruntime-node@1.21.0 postinstall node_modules/onnxruntime-node node ./script/install
+protobufjs@7.6.6 postinstall node_modules/protobufjs node scripts/postinstall
+sharp@0.34.5 install node_modules/sharp node install/check.js || npm run build

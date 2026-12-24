@@ -1,0 +1,165 @@
+{
+  "timing": {
+    "cold": {
+      "npm": {
+        "median": 2.9816075625000016,
+        "min": 2.614570875000005,
+        "max": 3.536301583,
+        "batchMedians": [3.023143791499999, 2.8411830835],
+        "requests": 177,
+        "bytes": 162865261
+      },
+      "pnpm": {
+        "median": 1.948713770999988,
+        "min": 1.5944172909999907,
+        "max": 3.5636241250000165,
+        "batchMedians": [2.208071771000003, 1.8225555205000057],
+        "requests": 556.5,
+        "bytes": 267403963
+      },
+      "ratio": 1.5300387398452986
+    },
+    "warm": {
+      "npm": {
+        "median": 2.5520898749999903,
+        "min": 2.245425542000012,
+        "max": 3.2262128749999976,
+        "batchMedians": [2.6271511670000036, 2.513987374999997],
+        "requests": 0,
+        "bytes": 0
+      },
+      "pnpm": {
+        "median": 0.2063853330000129,
+        "min": 0.17987612499998068,
+        "max": 0.4648054580000171,
+        "batchMedians": [0.2063853330000129, 0.20748429150000447],
+        "requests": 0,
+        "bytes": 0
+      },
+      "ratio": 12.365655242564308
+    },
+    "repeat": {
+      "npm": {
+        "median": 2.768727249999996,
+        "min": 2.500639541999961,
+        "max": 3.515339124999999,
+        "batchMedians": [2.7844813124999925, 2.737284291499993],
+        "requests": 0,
+        "bytes": 0
+      },
+      "pnpm": {
+        "median": 0.05311722949999967,
+        "min": 0.050471625000005585,
+        "max": 0.1230111250000191,
+        "batchMedians": [0.05645575050002662, 0.052350875000003724],
+        "requests": 0,
+        "bytes": 0
+      },
+      "ratio": 52.12484303233499
+    },
+    "normal": {
+      "npm": {
+        "median": 3.5353969585000016,
+        "min": 3.313000999999989,
+        "max": 3.924619375000009,
+        "batchMedians": [3.528162145999988, 3.5353969585000016],
+        "requests": 0,
+        "bytes": 0
+      },
+      "pnpm": {
+        "median": 0.19817854100000112,
+        "min": 0.18706637499999487,
+        "max": 0.3226343329999945,
+        "batchMedians": [0.2503046869999962, 0.19365841649999493],
+        "requests": 0,
+        "bytes": 0
+      },
+      "ratio": 17.83945396237417
+    }
+  },
+  "storage": [
+    {
+      "manager": "npm",
+      "mountFreeBytes": {
+        "empty": 2138853376,
+        "seedBoth": 1486950400,
+        "storeOnly": 1968889856,
+        "both": 1486811136,
+        "storeAfter": 1968861184,
+        "packageCacheAlone": 1968861184
+      },
+      "volumeSeededBytes": 169963520,
+      "physicalPackageCacheBytes": 169992192,
+      "physicalAuxiliaryBytes": 0,
+      "marginalProjectBytes": 482078720,
+      "marginalProjectBytesOnRemoval": 482050048,
+      "projectEntries": {
+        "apparent": 468027390,
+        "allocated": 479748096,
+        "fileEntries": 4425,
+        "repeatedInodeEntries": 0,
+        "links": 11
+      },
+      "storeEntries": {
+        "apparent": 163055362,
+        "allocated": 169521152,
+        "fileEntries": 356,
+        "repeatedInodeEntries": 0,
+        "links": 0
+      },
+      "jointEntries": {
+        "apparent": 631082752,
+        "allocated": 649269248,
+        "fileEntries": 4781,
+        "repeatedInodeEntries": 0,
+        "links": 11
+      },
+      "auxiliaryEntries": null
+    },
+    {
+      "manager": "pnpm",
+      "mountFreeBytes": {
+        "empty": 1968721920,
+        "seedBoth": 1514520576,
+        "storeOnly": 1516281856,
+        "both": 1514090496,
+        "storeAfter": 1516281856,
+        "packageCacheAlone": 1547841536
+      },
+      "volumeSeededBytes": 452440064,
+      "physicalPackageCacheBytes": 420880384,
+      "physicalAuxiliaryBytes": 31559680,
+      "marginalProjectBytes": 2191360,
+      "marginalProjectBytesOnRemoval": 2191360,
+      "projectEntries": {
+        "apparent": 468208862,
+        "allocated": 480022528,
+        "fileEntries": 4465,
+        "repeatedInodeEntries": 0,
+        "links": 408
+      },
+      "storeEntries": {
+        "apparent": 651850838,
+        "allocated": 673374208,
+        "fileEntries": 8202,
+        "repeatedInodeEntries": 0,
+        "links": 1
+      },
+      "jointEntries": {
+        "apparent": 1120059700,
+        "allocated": 1153396736,
+        "fileEntries": 12667,
+        "repeatedInodeEntries": 0,
+        "links": 409
+      },
+      "auxiliaryEntries": {
+        "apparent": 30991204,
+        "allocated": 31518720,
+        "fileEntries": 249,
+        "repeatedInodeEntries": 0,
+        "links": 0
+      },
+      "installMethod": "cloned"
+    }
+  ]
+}

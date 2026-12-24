@@ -60,14 +60,20 @@ For work shared by ChatGPT, Codex and the owner, see the [collaboration pilot](.
 Run the automated checks, then build and serve the production artefact:
 
 ```sh
-npm run lint
-npm run format:check
-npm test
-npm run build
-npm run preview
+pnpm lint
+pnpm format:check
+pnpm test
+pnpm build
+pnpm preview
 ```
 
 Open [http://localhost:4173/downlink/](http://localhost:4173/downlink/). The preview serves the production assets; the deployed site does not need a running Vite server.
+
+## Package manager benchmark
+
+On Node.js 24.24.0 and Apple Silicon with APFS, pnpm 12.30.1 preserved all 251 locked dependency versions and integrity hashes from npm. Median installs were 1.53× faster with cold caches against a local registry mirror and 12.37× faster with warm caches offline. With APFS cloning, the project plus retained cache and auxiliary state occupied 433.6 MiB with pnpm versus 621.8 MiB with npm. These results do not establish public-registry or CI performance.
+
+See the [package manager benchmark report](./benchmark-results/package-manager/REPORT.md) for the complete results, reproducibility commands and raw evidence.
 
 ## Speech benchmark (v0.1.3)
 
@@ -85,7 +91,7 @@ The [initial iPhone compatibility attempt](https://github.com/jortronQ/downlink/
 
 **Owner follow-up: interrupted before model ready.** On iPhone 13, iOS 27.2.1 (24B156), Chrome 158.0.8127.86, the [recovered untraced fp32 checkpoint](./benchmark-results/webgpu-iphone-fp32-preparation.json) reported an initial weight cache miss, the weight-read callback at 31.052 s, and creation of the actual ORT GPU device at 40.188 s. The next checkpointed phase was session initialisation. Those are elapsed checkpoint times, not download or crash timings. No model-ready checkpoint was reached and the preparation-only action did not request synthesis. The evidence narrows the interruption to the preparation path after device creation; it cannot distinguish parsing, optimisation, allocation/upload or a process failure. Do not repeat the phone run pending review.
 
-1. Run `npm run benchmark:build` and serve the built benchmark over trusted HTTPS, for example with `npm run benchmark:tunnel`. Reuse the original tunnel and origin if still available; a new hostname cannot see the old browser caches. Do not clear caches. Open the remote `/downlink/benchmark.html` in Chrome on iPhone 13. Note the iOS and Chrome versions, approximate time, power state and whether the origin is new. Copy or export an existing checkpoint before starting a new one.
+1. Run `pnpm benchmark:build` and serve the built benchmark over trusted HTTPS, for example with `pnpm benchmark:tunnel`. Reuse the original tunnel and origin if still available; a new hostname cannot see the old browser caches. Do not clear caches. Open the remote `/downlink/benchmark.html` in Chrome on iPhone 13. Note the iOS and Chrome versions, approximate time, power state and whether the origin is new. Copy or export an existing checkpoint before starting a new one.
 2. Select **fp32 WebGPU · CPU partitioning allowed**. Set the cache/network label to match what is known (use **Other** if uncertain). Tap **Prepare model only** once. Do not tap **Run benchmark**, and do not select another precision. The diagnostic automatically uses a fresh worker, no GPU profiling and no strict placement, regardless of the timing controls.
 3. **Only if Model ready appears**, tap **Generate Heart short once**. That action reuses the same prepared worker and ignores the timing fixture, narrator and repetition controls. Play the resulting clip and listen through “This clip should last a few seconds.” Copy or export the checkpoint and stop; do not start near-limit runs yet.
 4. If preparation or generation fails or the page reloads, copy or export the checkpoint without retrying. A saved active attempt is shown as **interrupted**, not a confirmed process crash. If no checkpoint survives, report the visible symptom, storage warning if seen, and approximate time. Nothing resumes automatically. **Clear checkpoint** removes only the diagnostic record, not the model or narrator caches.
@@ -93,8 +99,8 @@ The [initial iPhone compatibility attempt](https://github.com/jortronQ/downlink/
 The checkpoint uses one origin-local, text-free record. It captures the observed model cache state, asset-read callback, and the actual ORT GPU device request/result where available. The asset callback cannot pause ORT; it is not a separate parser or graph optimisation trace. The diagnostic waits for a storage-write attempt before expensive boundaries it controls, including the call to the speech model after Kokoro has finished preparing the input and narrator. If storage is unavailable, the record remains visible in memory while the page survives. Checkpoints contain no briefing text, audio or exception messages. Normal benchmark timing uses no checkpoint writes or acknowledgements.
 
 ```sh
-npm run benchmark:build
-npm run benchmark:preview -- --host 127.0.0.1 --port 4174 --strictPort
+pnpm benchmark:build
+pnpm run benchmark:preview --host 127.0.0.1 --port 4174 --strictPort
 ```
 
 Open [http://127.0.0.1:4174/downlink/benchmark.html](http://127.0.0.1:4174/downlink/benchmark.html). For iPhone, use a trusted HTTPS origin for WebGPU and Cache Storage checks. Reuse the same scheme, host and port for warm runs; changing any of them creates a different cache origin.
@@ -104,16 +110,16 @@ Open [http://127.0.0.1:4174/downlink/benchmark.html](http://127.0.0.1:4174/downl
 With [`cloudflared` installed](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) on your PATH, add `--tunnel` to the server command. Downlink does not install it for you.
 
 ```sh
-npm run dev -- --tunnel
-npm run preview -- --tunnel
-npm run benchmark:preview -- --tunnel
+pnpm run dev --tunnel
+pnpm run preview --tunnel
+pnpm run benchmark:preview --tunnel
 ```
 
-Run only the command you need. For benchmark testing, run `npm run benchmark:build` first and use **benchmark:preview**, not the dev server. After the launcher reports **Local URL** and **Remote URL**, open the remote HTTPS URL in Chrome on iPhone. It includes `/downlink/benchmark.html` for the benchmark. Tunnel-mode defaults are 5173 (dev), 4173 (preview) and 4174 (benchmark); add `--port 4184` or another unused port after `--tunnel` to override. Without `--tunnel`, normal Vite options and defaults apply.
+Run only the command you need. For benchmark testing, run `pnpm benchmark:build` first and use **benchmark:preview**, not the dev server. After the launcher reports **Local URL** and **Remote URL**, open the remote HTTPS URL in Chrome on iPhone. It includes `/downlink/benchmark.html` for the benchmark. Tunnel-mode defaults are 5173 (dev), 4173 (preview) and 4174 (benchmark); add `--port 4184` or another unused port after `--tunnel` to override. Without `--tunnel`, normal Vite options and defaults apply.
 
 The tunnel serves a loopback-only HTTP preview; Cloudflare supplies trusted HTTPS and the launcher allows that exact hostname for this Vite process only. The temporary URL is public to anyone who has it. Stop the launcher with Ctrl+C when finished.
 
-To rebuild, leave the preview and tunnel running, run `npm run benchmark:build` in another terminal, then refresh once it finishes. Keep the same tunnel hostname across warm and recovery checks to retain access to that origin's browser caches. Restarting the tunnel gives a new origin; it does not clear the old caches. For a warmed offline run, disconnect the iPhone, not the tunnel. Record the host type: the preview worker may require HTTP cache revalidation even when model assets are cached. A tunnel startup failure offline is not evidence of a model cache miss or a Pages result. Synthesis still runs on the device.
+To rebuild, leave the preview and tunnel running, run `pnpm benchmark:build` in another terminal, then refresh once it finishes. Keep the same tunnel hostname across warm and recovery checks to retain access to that origin's browser caches. Restarting the tunnel gives a new origin; it does not clear the old caches. For a warmed offline run, disconnect the iPhone, not the tunnel. Record the host type: the preview worker may require HTTP cache revalidation even when model assets are cached. A tunnel startup failure offline is not evidence of a model cache miss or a Pages result. Synthesis still runs on the device.
 
 #### Manual tunnel fallback
 
@@ -127,7 +133,7 @@ Keep the tunnel running. Restart the preview with only the hostname printed by `
 
 ```sh
 __VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=example.trycloudflare.com \
-  npm run benchmark:preview -- --host 127.0.0.1 --port 4174 --strictPort
+  pnpm run benchmark:preview --host 127.0.0.1 --port 4174 --strictPort
 ```
 
 Open `https://example.trycloudflare.com/downlink/benchmark.html` using your assigned host. Stop both terminal processes when finished.
