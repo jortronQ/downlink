@@ -20,11 +20,11 @@ Downlink targets Chrome and Safari on iOS, and Chrome, Safari and Firefox on des
 
 ## Run locally
 
-Use Node.js 24 LTS and npm. From the project directory, run:
+Use Node.js 24 LTS and pnpm 12.30.1 (pinned in [package.json](./package.json)). From the project directory, run:
 
 ```sh
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 Open [http://localhost:5173/downlink/](http://localhost:5173/downlink/).

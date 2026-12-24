@@ -11,7 +11,11 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['vite.config.js', 'scripts/*.js'],
+    files: [
+      'vite.config.js',
+      'scripts/*.js',
+      'benchmark-results/package-manager/*.mjs',
+    ],
     languageOptions: { globals: globals.node },
   },
   {

@@ -1,0 +1,8 @@
+allowBuilds:
+  # Validate esbuild's platform binary.
+  esbuild: true
+  # ONNX Runtime and sharp ship the native binaries used by the checks.
+  onnxruntime-node: false
+  sharp: false
+  # protobufjs only checks version conventions in its postinstall.
+  protobufjs: false

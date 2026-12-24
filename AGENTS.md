@@ -22,11 +22,11 @@
 
 ## Development commands
 
-- Use Node.js 24 LTS and `npm ci` with the committed lockfile.
-- `npm run dev`: local development.
-- `npm run lint`, `npm run format:check`, `npm test`: check source and worker behaviour.
-- `npm run format`: apply Prettier formatting.
-- `npm run build` and `npm run preview`: build and preview the Pages artefact under `/downlink/`.
+- Use Node.js 24 LTS, pnpm 12.30.1 and `pnpm install --frozen-lockfile` with the committed lockfile.
+- `pnpm dev`: local development.
+- `pnpm lint`, `pnpm format:check`, `pnpm test`: check source and worker behaviour.
+- `pnpm format`: apply Prettier formatting.
+- `pnpm build` and `pnpm preview`: build and preview the Pages artefact under `/downlink/`.
 
 Distinguish automated checks, local production checks and outstanding device or deployment checks in handoffs.
 

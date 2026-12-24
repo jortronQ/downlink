@@ -1,0 +1,24 @@
+{
+  "base": "4c489839b651568f9dd78e4e3f838cd349119744",
+  "versions": 251,
+  "managerEntries": 17,
+  "changed": [
+    ".github/workflows/pages.yml",
+    ".prettierignore",
+    "AGENTS.md",
+    "BRAND.md",
+    "DEVELOPMENT.md",
+    "README.md",
+    "package-lock.json",
+    "package.json",
+    "vite.config.js"
+  ],
+  "sha256": {
+    "npm/package.json": "b48a7a4481c24285095f3dc53618926b55f021c453ce70be12d84a981d09f1b9",
+    "npm/package-lock.json": "1aee45d71881c05fb14fd88ba2e8e99bd434c0f00acc0c5c9aae131fcad32f4e",
+    "pnpm/package.json": "1815a4644a14deb54d0b87e96902eca11ba2fe156b64f80afa4f5f8cd11deee9",
+    "pnpm/pnpm-lock.yaml": "c4d2ee0e12e73769005444e644241e3e9ace44756dfacfff41f7bfbdd8d7bf72",
+    "pnpm/pnpm-workspace.yaml": "9f5c67f565e12084ba523e69d48990bb990f78f6d41c10563ec31dca4724a5f8",
+    "pnpm/vite.config.js": "af18d92e7524bf6a6b21089c960319ce6396e97d5e1aa1e7f4aee3eda18190d5"
+  }
+}

@@ -1,0 +1,15 @@
+2026-12-24T17:51:41+10:00
+ProductName:		macOS
+ProductVersion:		26.6.2
+BuildVersion:		25G83
+arm64
+MacBookPro18,3
+17179869184
+Apple M1 Pro
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id=23265379)	87%; AC attached; not charging present: true
+v24.24.0
+11.21.3
+12.30.1
+   File System Personality:   APFS
+   Allocation Block Size:     4096 Bytes
